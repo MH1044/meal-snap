@@ -48,6 +48,9 @@ placeholder until the live address is known; `scripts/go-live.sh` sets it from t
 - The Edit food dialog and the review screen show amounts in the unit the food was logged in (for example grams), even
   when portion weights are set to ounces; the diary itself shows ounces.
 - A new typed-in food starts with the unit "servings"; switch the Unit to grams for a weight.
+- In Settings, a rejected daily reference value (zero, negative or not a number) stays visible in its field until the
+  page is reloaded, although the previous valid value is the one used.
+- A very long name with no spaces wraps into a narrow column on the Today screen.
 
 ## Layout shift while the app opens
 
