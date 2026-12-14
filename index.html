@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <!--@head {"title":"Ladlelog: a private food diary that estimates from photos","description":"Log meals from a photo, barcode, search or by hand. Check every estimate. No account, no subscription, and your diary stays on your device. Free and open source.","path":"/","jsonld":true}-->
+    <script type="module" src="/src/site/site.ts"></script>
+  </head>
+  <body>
+    <!--@header-->
+    <main id="main">
+      <section class="hero">
+        <div class="wrap hero__grid">
+          <div>
+            <h1>A food diary that stays on your device.</h1>
+            <p class="hero__lede">
+              Snap a photo, scan a barcode, search or just type. Ladlelog estimates what is on the plate, you check every item, and the diary never leaves your phone or computer.
+            </p>
+            <div class="hero__cta">
+              <a class="btn" href="/app/">Open the app</a>
+              <a class="btn btn--ghost" href="#how-ai-works">How the AI and its costs work</a>
+            </div>
+            <p class="hero__small">Free and open source. No account. No subscription. For adults (18+). Estimates can be wrong.</p>
+          </div>
+          <div class="phone">
+            <img src="/screenshots/today-mobile.png" width="390" height="844" alt="The Ladlelog Today screen showing breakfast and lunch with estimated energy ranges, such as 220 to 300 kcal for a bowl of soup." />
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="how">
+        <div class="wrap">
+          <h2 id="how">How it works</h2>
+          <p class="section__intro">Ladlelog is a food diary that estimates. It gives ranges, not false precision, and nothing is saved until you say so.</p>
+          <ol class="cards">
+            <li>
+              <span class="num" aria-hidden="true">1</span>
+              <h3>Add food your way</h3>
+              <p>Take or upload a photo, scan a barcode, search Open Food Facts, pick a saved food or type it in. Barcode, search and typing work with AI turned off.</p>
+            </li>
+            <li>
+              <span class="num" aria-hidden="true">2</span>
+              <h3>Check every item</h3>
+              <p>A photo estimate lists each food with a portion and a confidence level. Change names and amounts, look items up, or remove them. Estimates can be wrong.</p>
+            </li>
+            <li>
+              <span class="num" aria-hidden="true">3</span>
+              <h3>See your day and week</h3>
+              <p>Meals, notes and totals shown as ranges, plus a simple week view. Turn on “Hide numbers” to log foods without seeing any numbers at all.</p>
+            </li>
+          </ol>
+          <ul class="shots">
+            <li>
+              <figure>
+                <img src="/screenshots/review-desktop.png" width="1280" height="800" loading="lazy" alt="The review screen after a photo estimate, listing foods with portions, confidence levels and the note: estimates can be wrong." />
+                <figcaption>Every photo estimate is checked before it is saved.</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="/screenshots/week-desktop.png" width="1280" height="800" loading="lazy" alt="The week view showing a range bar for each of the last seven days, with no goals or streaks." />
+                <figcaption>A calm week view: ranges, no streaks, no goals.</figcaption>
+              </figure>
+            </li>
+            <li>
+              <figure>
+                <img src="/screenshots/settings-desktop.png" width="1280" height="800" loading="lazy" alt="The settings screen with hide numbers, units, AI provider choice, export and delete all data." />
+                <figcaption>Hide numbers, pick units and AI, export or delete everything.</figcaption>
+              </figure>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section section--alt" aria-labelledby="privacy-promise">
+        <div class="wrap">
+          <h2 id="privacy-promise">The privacy promise</h2>
+          <ul class="promise">
+            <li>No account. Open the app and start.</li>
+            <li>Your diary, notes, saved foods and photos are stored only in your browser, on your device.</li>
+            <li>No analytics, no trackers, no adverts and no third-party scripts.</li>
+            <li>AI is opt-in. Before the first photo is sent, Ladlelog shows exactly what is sent and to whom.</li>
+            <li>Photos are shrunk on your device, with location data removed, before any AI sees them. You can choose not to keep photos at all.</li>
+            <li>Export everything as CSV or JSON, or delete all of it in one click.</li>
+          </ul>
+          <p><a href="/privacy/">Read exactly what leaves your device</a></p>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="how-ai-works" id="how-ai-works">
+        <div class="wrap">
+          <h2>How the AI and its costs work</h2>
+          <p class="section__intro">Each photo makes one AI request, and only when you press “Estimate”. You choose who runs it. The choices are equal, and you can switch any time.</p>
+          <ul class="cards">
+            <li>
+              <h3>publik: no setup, pay as you go</h3>
+              <p>Sign in with publik and pay per photo from your publik balance. Ladlelog shows the cost of each estimate. Typically about a tenth of a US cent per photo on publik’s cheapest tier.</p>
+            </li>
+            <li>
+              <h3>Your own key</h3>
+              <p>Connect OpenRouter in two clicks, or paste a key for OpenRouter, OpenAI or Anthropic. You pay the provider directly. With the default low-cost model a photo costs well under a US cent.</p>
+            </li>
+            <li>
+              <h3>Local</h3>
+              <p>Run a vision model on your own computer with Ollama, or use the AI built into Chrome where available. Free, and the photo stays on your machine.</p>
+            </li>
+          </ul>
+          <p>Prefer no AI? Turn it off. Barcode scanning, search, saved foods and typing all keep working, and the diary works offline.</p>
+        </div>
+      </section>
+
+      <section class="section section--alt faq" aria-labelledby="faq">
+        <div class="wrap">
+          <h2 id="faq">Questions</h2>
+          <details>
+            <summary>Is Ladlelog free?</summary>
+            <p>Yes. The app is free and open source under the AGPL-3.0 licence. Photo estimates cost a little if you use publik or your own key, and nothing if you run AI locally or turn it off. You can <a href="/support/">support the project</a> if you want to.</p>
+          </details>
+          <details>
+            <summary>How accurate are the estimates?</summary>
+            <p>Estimates can be wrong, sometimes by a lot. That is why Ladlelog shows ranges, asks you to check every item, and lets you look foods up in Open Food Facts or type values in. It makes no claims about accuracy.</p>
+          </details>
+          <details>
+            <summary>Where is my data stored?</summary>
+            <p>In your browser’s storage on your device. There is no Ladlelog account or server copy. If you clear your browser data or lose the device, the diary goes too, so export a copy now and then.</p>
+          </details>
+          <details>
+            <summary>Does it work offline?</summary>
+            <p>Yes, after the first visit. The diary, editing, saved foods and typing work offline. Photo estimates, search and new barcode lookups need a connection.</p>
+          </details>
+          <details>
+            <summary>Is this a diet or weight-loss app?</summary>
+            <p>No. Ladlelog is a diary. It has no weight-loss programmes, no targets, no streaks and no medical or diabetes guidance. Daily reference values are off unless you turn them on.</p>
+          </details>
+          <details>
+            <summary>Can I install it?</summary>
+            <p>Yes. Use your browser’s “Install” or “Add to Home Screen” option on the app page. It runs like an app and keeps working offline.</p>
+          </details>
+          <details>
+            <summary>I am finding food or eating difficult. Where can I get help?</summary>
+            <p>In the UK, Beat offers free, confidential support. Call 0808 801 0677 (England), 0808 801 0432 (Scotland), 0808 801 0433 (Wales) or 0808 801 0434 (Northern Ireland), or visit <a href="https://www.beateatingdisorders.org.uk/get-information-and-support/get-help-for-myself/">beateatingdisorders.org.uk</a>. You can also turn on “Hide numbers”.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="support-h">
+        <div class="wrap">
+          <h2 id="support-h">Support the project</h2>
+          <p class="section__intro">Ladlelog has no ads and sells no data. If it is useful to you, a one-off supporter purchase or a donation keeps it going. Every feature stays free either way.</p>
+          <p><a class="btn btn--ghost" href="/support/">Ways to support</a></p>
+          <p>Comparing apps? See how Ladlelog compares with <a href="/alternatives/cal-ai/">Cal AI</a> and with <a href="/alternatives/myfitnesspal/">MyFitnessPal</a>.</p>
+        </div>
+      </section>
+    </main>
+    <!--@footer-->
+  </body>
+</html>

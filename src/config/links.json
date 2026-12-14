@@ -1,0 +1,15 @@
+{
+  "polar": {
+    "supporterLifetime": {
+      "name": "Supporter (lifetime)",
+      "price": "£12, one time",
+      "url": null,
+      "placeholder": true
+    }
+  },
+  "donations": {
+    "githubSponsors": null,
+    "kofi": null,
+    "liberapay": null
+  }
+}

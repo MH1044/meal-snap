@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <!--@head {"title":"Pricing and support · Ladlelog","description":"Ladlelog is free. Photo estimates cost what your chosen AI charges. Support the project with a one-time supporter purchase or a donation.","path":"/support/"}-->
+    <script type="module" src="/src/site/site.ts"></script>
+  </head>
+  <body>
+    <!--@header-->
+    <main id="main" class="wrap">
+      <article class="prose">
+        <h1>Pricing and support</h1>
+        <div class="callout">
+          <p><strong>Ladlelog is free.</strong> Every feature is available to everyone: the diary, barcode scanning, search, saved foods, export and photo estimates. Nothing is locked behind a payment.</p>
+        </div>
+
+        <h2>What photo estimates cost</h2>
+        <p>Each photo makes one AI request, only when you press “Estimate”. What that costs depends on the option you pick in Settings:</p>
+        <div class="table-wrap">
+          <table>
+            <caption class="visually-hidden">Cost per photo by AI option</caption>
+            <thead>
+              <tr>
+                <th scope="col">Option</th>
+                <th scope="col">Who you pay</th>
+                <th scope="col">Typical cost per photo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">publik</th>
+                <td>publik, from your publik balance</td>
+                <td>About US$0.001 on publik’s cheapest tier; more on higher tiers. Shown after each estimate.</td>
+              </tr>
+              <tr>
+                <th scope="row">Your own key (OpenRouter, OpenAI, Anthropic)</th>
+                <td>The provider, on your own account</td>
+                <td>Usually under US$0.001 with the default low-cost models. Set a spending limit with your provider.</td>
+              </tr>
+              <tr>
+                <th scope="row">Local (Ollama, Chrome built-in AI)</th>
+                <td>Nobody</td>
+                <td>Free</td>
+              </tr>
+              <tr>
+                <th scope="row">Off</th>
+                <td>Nobody</td>
+                <td>Free; log by barcode, search or typing</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">Costs are estimates from each provider’s published prices for one small image and a short reply, checked 14 December 2026. Providers can change their prices.</p>
+
+        <h2>How publik billing works</h2>
+        <p>publik is a pay-as-you-go AI service. You sign in with publik once, then each estimate is charged to your own publik balance. Ladlelog shows the cost of each estimate and your balance after it. If your balance runs out, Ladlelog shows a link to top up with publik. Ladlelog never sees your card details, and the publik sign-in is stored only in an encrypted cookie on your device. Plans, packs and prices are set by publik; see <a href="https://publikhq.com/pricing">publik’s pricing</a>.</p>
+
+        <!--@supportlinks-->
+
+        <h2>Other ways to help</h2>
+        <ul>
+          <li>Report bugs or out-of-date facts on <a href="https://github.com/MH1044/meal-snap/issues">GitHub</a>.</li>
+          <li>Add missing products to <a href="https://world.openfoodfacts.org/contribute">Open Food Facts</a>, which helps everyone’s barcode lookups.</li>
+          <li>Tell a friend who wants a private food diary.</li>
+        </ul>
+      </article>
+    </main>
+    <!--@footer-->
+  </body>
+</html>

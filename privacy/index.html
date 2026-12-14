@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <!--@head {"title":"Privacy: what leaves your device · Ladlelog","description":"Plain-English privacy notice for Ladlelog. Your diary stays on your device. Here is exactly what is sent, when, and to whom.","path":"/privacy/"}-->
+    <script type="module" src="/src/site/site.ts"></script>
+  </head>
+  <body>
+    <!--@header-->
+    <main id="main" class="wrap">
+      <article class="prose">
+        <h1>Privacy</h1>
+        <p class="dated">Last updated: 14 December 2026.</p>
+        <div class="callout">
+          <p><strong>The short version:</strong> your food diary, notes, saved foods, photos and settings stay in your browser on your device. Ladlelog has no accounts, no analytics, no adverts and no trackers. Things only leave your device when you use a feature that needs the internet, and this page lists every one.</p>
+        </div>
+
+        <h2>What stays on your device</h2>
+        <ul>
+          <li>Every diary entry, day note and saved food.</li>
+          <li>Photos you keep (small copies). You can turn off keeping photos, or delete them, in Settings.</li>
+          <li>Your settings and any AI keys you add. Keys are stored in this site’s browser storage and sent only to the provider they belong to.</li>
+          <li>Open Food Facts results you have looked at, cached for up to 30 days so they work offline.</li>
+        </ul>
+        <p>Health information in your diary is never sent to Ladlelog. We do not have a server copy, so we cannot see, recover or share it.</p>
+
+        <h2>What leaves your device, and to whom</h2>
+        <h3>1. Loading the website</h3>
+        <p>When you open Ladlelog, your browser downloads the site from our host, Cloudflare. Like any website host, Cloudflare receives your IP address and browser details to deliver the pages and protect against abuse. We do not add analytics or tracking, and the site loads no third-party scripts or fonts.</p>
+
+        <h3>2. Barcode lookups and food search (Open Food Facts)</h3>
+        <p>When you look up a barcode or search for a food, your browser sends the barcode number or the search words directly to Open Food Facts (<code>world.openfoodfacts.org</code> and <code>search.openfoodfacts.org</code>), with an identifier saying the request comes from Ladlelog. Open Food Facts receives your IP address. Nothing from your diary is sent. See the <a href="https://world.openfoodfacts.org/privacy">Open Food Facts privacy policy</a>.</p>
+
+        <h3>3. Photo estimates (only if you turn AI on)</h3>
+        <p>Nothing is sent until you choose a photo and press “Estimate”. Before the first photo goes to any provider, the app shows a notice listing exactly what will be sent. For each estimate, the app sends:</p>
+        <ul>
+          <li>that one photo, shrunk on your device to at most 768 pixels and re-saved as a JPEG with location and camera data removed; and</li>
+          <li>a fixed instruction asking for a list of foods and estimated portions.</li>
+        </ul>
+        <p>It goes only to the provider you chose:</p>
+        <ul>
+          <li><strong>publik</strong> (<code>publikhq.com</code>): the photo passes through a small route on this site (<code>/api/publik/</code>) that forwards it to publik and stores nothing. It does not log the photo or the request contents. Your publik sign-in is kept in an encrypted, secure cookie on your device, so the route can act for you. publik also receives an “app opened” signal while you are signed in, which publik uses to count active users. publik bills your own publik balance. See publik’s own privacy policy.</li>
+          <li><strong>OpenRouter</strong> (<code>openrouter.ai</code>), which passes the request to the model you picked. If you use “Connect OpenRouter”, you approve the connection on openrouter.ai, and the key it creates is stored only in your browser.</li>
+          <li><strong>OpenAI</strong> (<code>api.openai.com</code>) or <strong>Anthropic</strong> (<code>api.anthropic.com</code>), using your own key.</li>
+          <li><strong>Ollama</strong>: your own computer. Nothing leaves your machine.</li>
+          <li><strong>Chrome built-in AI</strong>: the model runs in your browser. Nothing leaves your device.</li>
+        </ul>
+        <p>Each provider’s own privacy terms apply to what it receives. Your diary, notes, other photos and settings are never sent.</p>
+
+        <h2>Cookies and storage</h2>
+        <p>Ladlelog uses your browser’s storage (IndexedDB and local storage) to keep your diary on your device. It sets one cookie only if you sign in with publik: an encrypted session cookie for this site, needed for that feature. There are no advertising or analytics cookies.</p>
+
+        <h2>Your control</h2>
+        <ul>
+          <li>Export everything as CSV or JSON from Settings.</li>
+          <li>Delete everything with “Delete all my data” in Settings. It removes the diary, photos, settings and keys from this device.</li>
+          <li>Use “Forget key” to remove an AI key, and “Sign out” to end a publik session.</li>
+        </ul>
+
+        <h2>Children</h2>
+        <p>Ladlelog is for adults aged 18 and over. It is not designed for or marketed to children.</p>
+
+        <h2>Contact</h2>
+        <p>Questions about privacy: open an issue on <a href="https://github.com/MH1044/meal-snap/issues">the project’s GitHub page</a>. Because we hold no copy of your diary, we cannot access or delete it for you; you control it on your device.</p>
+      </article>
+    </main>
+    <!--@footer-->
+  </body>
+</html>
