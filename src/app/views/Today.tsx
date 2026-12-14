@@ -54,11 +54,32 @@ export function Today({ params }: { params: URLSearchParams }) {
     else await del('dayNotes', date);
   };
 
+  const pending = useRef<string | null>(null);
+  const flushNote = () => {
+    window.clearTimeout(noteTimer.current);
+    if (pending.current !== null) {
+      const t = pending.current;
+      pending.current = null;
+      void saveNote(t);
+    }
+  };
   const onNote = (text: string) => {
     setNote(text);
+    pending.current = text;
     window.clearTimeout(noteTimer.current);
-    noteTimer.current = window.setTimeout(() => void saveNote(text), 500);
+    noteTimer.current = window.setTimeout(flushNote, 400);
   };
+  // Save the latest note when leaving the day or closing the page.
+  useEffect(() => {
+    const onHide = () => flushNote();
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      flushNote();
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onHide);
+    };
+  }, [date]);
 
   const go = (d: string) => (location.hash = d === today ? '#/' : `#/?d=${d}`);
 
@@ -152,7 +173,7 @@ export function Today({ params }: { params: URLSearchParams }) {
         <label for="day-note">
           <h2>Notes for the day</h2>
         </label>
-        <textarea id="day-note" rows={3} maxLength={2000} value={note} onInput={(e) => onNote((e.target as HTMLTextAreaElement).value)} placeholder="Anything you want to remember about today" />
+        <textarea id="day-note" rows={3} maxLength={2000} value={note} onInput={(e) => onNote((e.target as HTMLTextAreaElement).value)} onBlur={flushNote} placeholder="Anything you want to remember about today" />
       </section>
 
       {editing && (

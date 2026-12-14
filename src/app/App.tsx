@@ -93,7 +93,7 @@ function Shell() {
       view = <Today params={route.params} />;
       break;
     case '/add':
-      view = <Add params={route.params} />;
+      view = <Add key={route.params.toString()} params={route.params} />;
       break;
     case '/week':
       view = <Week />;

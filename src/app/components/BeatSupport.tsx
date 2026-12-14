@@ -1,5 +1,5 @@
 /** Support signpost to Beat, the UK's eating disorder charity. Details checked 2026-12-14. */
-export function BeatSupport() {
+export function BeatSupport({ hideNumbersHint = false }: { hideNumbersHint?: boolean }) {
   return (
     <div class="beat" data-testid="beat-support">
       <p>
@@ -17,7 +17,13 @@ export function BeatSupport() {
           If you are in immediate danger, call 999. You can talk to Samaritans any time on <a href="tel:116123">116 123</a>.
         </li>
       </ul>
-      <p class="hint">You can turn on “Hide numbers” above to log foods without seeing any numbers.</p>
+      {hideNumbersHint ? (
+        <p class="hint">You can turn on “Hide numbers” above to log foods without seeing any numbers.</p>
+      ) : (
+        <p class="hint">
+          You can turn on “Hide numbers” in <a href="#/settings">Settings</a> to log foods without seeing any numbers.
+        </p>
+      )}
     </div>
   );
 }

@@ -39,9 +39,10 @@ export function uncertaintyFor(c: Certainty): number {
 export function gramsFor(c: Pick<Candidate, 'amount' | 'unit' | 'certainty' | 'basis'>): Range | null {
   if (!(c.amount > 0)) return null;
   const u = uncertaintyFor(c.certainty);
+  // AI estimates keep the model's own gram range (already widened), scaled to the chosen amount.
+  if (c.basis.kind === 'scaled' && c.basis.grams && c.basis.amount > 0) return scaleRange(c.basis.grams, c.amount / c.basis.amount);
   if (c.unit === 'g' || c.unit === 'ml') return around(c.amount, u);
   if (c.basis.kind === 'per100' && c.basis.servingGrams) return around(c.amount * c.basis.servingGrams, u);
-  if (c.basis.kind === 'scaled' && c.basis.grams && c.basis.amount > 0) return scaleRange(c.basis.grams, c.amount / c.basis.amount);
   return null;
 }
 
@@ -150,6 +151,32 @@ export function blankManual(): Candidate {
 export function withTypedValues(c: Candidate, values: Nutrients<number>): Candidate {
   const any = NUTRIENT_KEYS.some((k) => values[k] != null);
   return { ...c, basis: any ? { kind: 'perAmount', amount: c.amount, unit: c.unit, values } : { kind: 'none' } };
+}
+
+/**
+ * Changes amount or unit. Typed-in values are "for this amount", so they follow the amount
+ * instead of being rescaled; everything else rescales.
+ */
+export function setAmount(c: Candidate, amount: number, unit: Unit = c.unit): Candidate {
+  if (c.source === 'manual' && c.basis.kind === 'perAmount') return { ...c, amount, unit, basis: { ...c.basis, amount, unit } };
+  return { ...c, amount, unit };
+}
+
+export const LIMITS = { amount: 100_000, kcal: 50_000, macro: 5_000, grams: 100_000 } as const;
+
+/** Why a candidate cannot be saved yet, or null if it can. */
+export function candidateProblem(c: Candidate): string | null {
+  if (!c.name.trim()) return 'Each food needs a name.';
+  if (!(c.amount > 0) || c.amount > LIMITS.amount) return `Enter an amount between 0 and ${LIMITS.amount.toLocaleString('en-GB')}.`;
+  if (c.basis.kind === 'perAmount') {
+    for (const k of NUTRIENT_KEYS) {
+      const v = c.basis.values[k];
+      if (v == null) continue;
+      const max = k === 'kcal' ? LIMITS.kcal : LIMITS.macro;
+      if (!(v >= 0) || v > max) return `Energy and nutrients must be between 0 and ${max.toLocaleString('en-GB')}.`;
+    }
+  }
+  return null;
 }
 
 /** Replaces an AI estimate with database values, keeping the estimated weight. */

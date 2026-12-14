@@ -468,6 +468,12 @@ textarea {
 .result__name {
   font-weight: 700;
 }
+.result,
+.result__name,
+.result__meta {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
 .result__meta {
   color: var(--muted);
   font-size: 0.9rem;

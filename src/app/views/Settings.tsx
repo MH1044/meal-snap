@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../state';
-import { DEFAULT_MODELS, keyStore, mergeSettings, type ProviderId, type Settings } from '../../lib/settings';
+import { DEFAULT_MODELS, keyStore, mergeSettings, validReference, type ProviderId, type Settings } from '../../lib/settings';
 import { all, bulkPut, clear, clearAll, closeDb, count, DB_NAME } from '../../lib/db';
 import { parseImport, toCsv, toJson } from '../../lib/export';
 import { chromeAvailability, formatMicros, providerInfo, PROVIDERS, publikStatus, type PublikStatus } from '../../lib/ai';
@@ -64,12 +64,13 @@ export function SettingsView() {
         </label>
         {settings.reference.enabled && (
           <div class="grid4">
-            <NumberField label="Energy (kcal)" value={settings.reference.kcal} min={1} onChange={(v) => v && set((s) => ({ ...s, reference: { ...s.reference, kcal: v } }))} />
-            <NumberField label="Protein (g)" value={settings.reference.protein} min={1} onChange={(v) => v && set((s) => ({ ...s, reference: { ...s.reference, protein: v } }))} />
-            <NumberField label="Carbs (g)" value={settings.reference.carbs} min={1} onChange={(v) => v && set((s) => ({ ...s, reference: { ...s.reference, carbs: v } }))} />
-            <NumberField label="Fat (g)" value={settings.reference.fat} min={1} onChange={(v) => v && set((s) => ({ ...s, reference: { ...s.reference, fat: v } }))} />
+            <NumberField label="Energy (kcal)" value={settings.reference.kcal} min={1} onChange={(v) => validReference('kcal', v) && set((s) => ({ ...s, reference: { ...s.reference, kcal: v } }))} />
+            <NumberField label="Protein (g)" value={settings.reference.protein} min={1} onChange={(v) => validReference('protein', v) && set((s) => ({ ...s, reference: { ...s.reference, protein: v } }))} />
+            <NumberField label="Carbs (g)" value={settings.reference.carbs} min={1} onChange={(v) => validReference('carbs', v) && set((s) => ({ ...s, reference: { ...s.reference, carbs: v } }))} />
+            <NumberField label="Fat (g)" value={settings.reference.fat} min={1} onChange={(v) => validReference('fat', v) && set((s) => ({ ...s, reference: { ...s.reference, fat: v } }))} />
           </div>
         )}
+        {settings.reference.enabled && <p class="hint">Only positive numbers are used; anything else keeps the previous value.</p>}
       </section>
 
       <PhotoSettings />
@@ -84,7 +85,7 @@ export function SettingsView() {
 
       <section class="card" aria-labelledby="s-support">
         <h2 id="s-support">Support</h2>
-        <BeatSupport />
+        <BeatSupport hideNumbersHint />
         <p>
           <a href="#/about">About Ladlelog</a> · <a href="/support/">Support the project</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a>
         </p>
@@ -292,7 +293,11 @@ function ProviderConfig({ id, chrome }: { id: ProviderId; chrome: string }) {
           class="searchbar"
           onSubmit={(e) => {
             e.preventDefault();
-            const u = ollamaUrl.trim() || 'http://localhost:11434';
+            const u = (ollamaUrl.trim() || 'http://localhost:11434').replace(/\/$/, '');
+            if (!/^http:\/\/(localhost|127\.0\.0\.1):\d{1,5}$/.test(u)) {
+              announce('Use an address like http://localhost:11434. Only this computer is allowed.');
+              return;
+            }
             void updateSettings((s) => ({ ...s, ai: { ...s.ai, ollamaUrl: u } }));
             announce('Ollama address saved.');
           }}

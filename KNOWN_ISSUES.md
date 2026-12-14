@@ -39,6 +39,16 @@ until those accounts exist.
 Canonical links, Open Graph URLs and the sitemap are built from `SITE_URL`. The default in `src/config/site.json` is a
 placeholder until the live address is known; `scripts/go-live.sh` sets it from the Cloudflare account before deploying.
 
+## Minor behaviour found in testing, not yet changed
+
+- Foods waiting in the Add food review are kept only while that screen is open. Leaving for another screen (or using
+  browser Back) discards them without a warning.
+- Browser Back while the Edit food dialog is open leaves the screen rather than just closing the dialog.
+- A photo estimate shows at most 20 foods. A reply with more items is cut to 20 without a message.
+- The Edit food dialog and the review screen show amounts in the unit the food was logged in (for example grams), even
+  when portion weights are set to ounces; the diary itself shows ounces.
+- A new typed-in food starts with the unit "servings"; switch the Unit to grams for a weight.
+
 ## Layout shift while the app opens
 
 Lighthouse reports some layout shift on `/app/` while the diary loads from IndexedDB and the web fonts swap in. The

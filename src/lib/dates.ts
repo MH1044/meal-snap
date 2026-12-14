@@ -26,7 +26,10 @@ export function friendlyDate(s: string, today: string = isoDate()): string {
   if (s === today) return 'Today';
   if (s === addDays(today, -1)) return 'Yesterday';
   if (s === addDays(today, 1)) return 'Tomorrow';
-  return parseIsoDate(s).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const d = parseIsoDate(s);
+  const sameYear = d.getFullYear() === parseIsoDate(today).getFullYear();
+  const base = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  return sameYear ? base : `${base} ${d.getFullYear()}`;
 }
 
 export function shortDay(s: string): string {

@@ -49,7 +49,7 @@ export function mergeSettings(stored: unknown): Settings {
     massUnit: s.massUnit === 'oz' ? 'oz' : 'g',
     energyUnit: s.energyUnit === 'kJ' ? 'kJ' : 'kcal',
     keepPhotos: typeof s.keepPhotos === 'boolean' ? s.keepPhotos : d.keepPhotos,
-    reference: { ...d.reference, ...(s.reference ?? {}) },
+    reference: cleanReference(s.reference, d.reference),
     ai: {
       provider: s.ai?.provider ?? null,
       models: { ...d.ai.models, ...(s.ai?.models ?? {}) },
@@ -57,6 +57,21 @@ export function mergeSettings(stored: unknown): Settings {
       ollamaUrl: s.ai?.ollamaUrl || d.ai.ollamaUrl,
     },
   };
+}
+
+const REF_MAX = { kcal: 10_000, protein: 1_000, carbs: 2_000, fat: 1_000 };
+
+function cleanReference(r: unknown, d: Settings['reference']): Settings['reference'] {
+  const o = (r && typeof r === 'object' ? r : {}) as Partial<Settings['reference']>;
+  const pick = (k: keyof typeof REF_MAX) => {
+    const v = o[k];
+    return typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= REF_MAX[k] ? v : d[k];
+  };
+  return { enabled: o.enabled === true, kcal: pick('kcal'), protein: pick('protein'), carbs: pick('carbs'), fat: pick('fat') };
+}
+
+export function validReference(k: keyof typeof REF_MAX, v: number | null): v is number {
+  return v != null && Number.isFinite(v) && v > 0 && v <= REF_MAX[k];
 }
 
 export async function loadSettings(): Promise<Settings> {

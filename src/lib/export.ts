@@ -60,9 +60,11 @@ export function toJson(data: { entries: Entry[]; dayNotes: DayNote[]; customFood
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const isRange = (v: unknown): v is Range =>
-  !!v && typeof v === 'object' && isNum((v as Range).low) && isNum((v as Range).high);
-const isRangeOrNull = (v: unknown) => v === null || isRange(v);
+const isRange = (v: unknown, max = 100_000): v is Range =>
+  !!v && typeof v === 'object' && isNum((v as Range).low) && isNum((v as Range).high) && (v as Range).low >= 0 && (v as Range).low <= (v as Range).high && (v as Range).high <= max;
+const isRangeOrNull = (v: unknown, max?: number) => v === null || isRange(v, max);
+const MAX = { amount: 100_000, kcal: 50_000, macro: 5_000, grams: 100_000 };
+const goodName = (n: unknown) => typeof n === 'string' && n.trim().length > 0 && n.length <= 200;
 
 function validEntry(e: unknown): e is Entry {
   if (!e || typeof e !== 'object') return false;
@@ -71,25 +73,26 @@ function validEntry(e: unknown): e is Entry {
     typeof x.id === 'string' && x.id.length > 0 && x.id.length < 100 &&
     typeof x.date === 'string' && isValidIsoDate(x.date) &&
     MEALS.includes(x.meal) &&
-    typeof x.name === 'string' && x.name.length <= 200 &&
-    isNum(x.amount) && ['g', 'ml', 'serving'].includes(x.unit) &&
-    isRangeOrNull(x.grams) &&
-    !!x.nutrients && NUTRIENT_KEYS.every((k) => isRangeOrNull(x.nutrients[k])) &&
+    goodName(x.name) &&
+    isNum(x.amount) && x.amount > 0 && x.amount <= MAX.amount && ['g', 'ml', 'serving'].includes(x.unit) &&
+    isRangeOrNull(x.grams, MAX.grams) &&
+    !!x.nutrients && NUTRIENT_KEYS.every((k) => isRangeOrNull(x.nutrients[k], k === 'kcal' ? MAX.kcal : MAX.macro)) &&
     ['ai', 'barcode', 'search', 'custom', 'manual'].includes(x.source) &&
     isNum(x.createdAt)
   );
 }
 
 function validNote(n: unknown): n is DayNote {
-  return !!n && typeof n === 'object' && isValidIsoDate((n as DayNote).date) && typeof (n as DayNote).text === 'string';
+  return !!n && typeof n === 'object' && isValidIsoDate((n as DayNote).date) && typeof (n as DayNote).text === 'string' && (n as DayNote).text.length <= 2000;
 }
 
 function validCustom(c: unknown): c is CustomFood {
   if (!c || typeof c !== 'object') return false;
   const x = c as CustomFood;
   return (
-    typeof x.id === 'string' && typeof x.name === 'string' && !!x.per && isNum(x.per.amount) &&
-    !!x.nutrients && NUTRIENT_KEYS.every((k) => x.nutrients[k] === null || isNum(x.nutrients[k]))
+    typeof x.id === 'string' && goodName(x.name) && !!x.per && isNum(x.per.amount) && x.per.amount > 0 && x.per.amount <= MAX.amount &&
+    ['g', 'ml', 'serving'].includes(x.per.unit) &&
+    !!x.nutrients && NUTRIENT_KEYS.every((k) => x.nutrients[k] === null || (isNum(x.nutrients[k]) && x.nutrients[k]! >= 0 && x.nutrients[k]! <= (k === 'kcal' ? MAX.kcal : MAX.macro)))
   );
 }
 

@@ -1,6 +1,7 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp, useFormat } from '../state';
-import { nutrientsFor, replaceWithFood, withTypedValues, type Candidate } from '../../lib/items';
+import { candidateProblem, nutrientsFor, replaceWithFood, setAmount, withTypedValues, type Candidate } from '../../lib/items';
+import { KJ_PER_KCAL } from '../../lib/range';
 import { sumNutrients } from '../../lib/range';
 import { MEAL_LABELS, type Meal, type Nutrients, type Unit } from '../../lib/types';
 import { searchFoods } from '../../lib/off';
@@ -17,7 +18,7 @@ export function allowedUnits(c: Candidate): Unit[] {
     case 'per100':
       return b.servingGrams ? ['g', 'ml', 'serving'] : ['g', 'ml'];
     case 'perAmount':
-      return [b.unit];
+      return c.source === 'manual' ? ['serving', 'g', 'ml'] : [b.unit];
     case 'scaled':
       return [b.grams ? 'g' : 'serving'];
     case 'none':
@@ -41,7 +42,15 @@ export function Review(props: {
   const remove = (key: string) => props.setTray((t) => t.filter((c) => c.key !== key));
   const total = sumNutrients(props.tray.map(nutrientsFor));
   const hasAi = props.tray.some((c) => c.source === 'ai');
-  const invalid = props.tray.some((c) => !c.name.trim() || !(c.amount > 0));
+  const problem = props.tray.map(candidateProblem).find((x) => x) ?? null;
+  const invalid = !!problem;
+  const saving = useRef(false);
+  const save = () => {
+    if (saving.current || invalid) return;
+    saving.current = true;
+    props.onSave();
+    setTimeout(() => (saving.current = false), 1500);
+  };
 
   return (
     <section class="review" aria-labelledby="review-h">
@@ -64,7 +73,7 @@ export function Review(props: {
         </p>
       )}
       <div class="actions actions--sticky">
-        <button type="button" class="btn" onClick={props.onSave} disabled={props.saving || invalid}>
+        <button type="button" class="btn" onClick={save} disabled={props.saving || invalid}>
           {props.saving ? 'Saving…' : `Save to diary (${MEAL_LABELS[props.meal].toLowerCase()})`}
         </button>
         <button type="button" class="btn btn--ghost" onClick={props.onAddMore}>
@@ -74,7 +83,11 @@ export function Review(props: {
           Discard all
         </button>
       </div>
-      {invalid && <p class="hint">Each food needs a name and an amount above zero.</p>}
+      {problem && (
+        <p class="hint" role="status">
+          {problem}
+        </p>
+      )}
     </section>
   );
 }
@@ -88,6 +101,13 @@ function CandidateCard({ c, index, onChange, onRemove }: { c: Candidate; index: 
   const id = `cand-${c.key}`;
   const typed = c.basis.kind === 'perAmount' && c.source === 'manual' ? c.basis.values : null;
   const editableValues = c.source === 'manual' && (c.basis.kind === 'none' || c.basis.kind === 'perAmount');
+  const kj = settings.energyUnit === 'kJ';
+  const energyShown = typed?.kcal == null ? null : kj ? Math.round(typed.kcal * KJ_PER_KCAL * 10) / 10 : typed.kcal;
+  const nameRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    // A blank typed-in food starts with the cursor in its name.
+    if (c.source === 'manual' && !c.name) nameRef.current?.focus();
+  }, []);
 
   const setTyped = (patch: Partial<Nutrients<number>>) =>
     onChange((x) => {
@@ -113,13 +133,13 @@ function CandidateCard({ c, index, onChange, onRemove }: { c: Candidate; index: 
       <div class="form">
         <label class="field">
           <span>Name</span>
-          <input type="text" value={c.name} maxLength={200} required onInput={(e) => onChange((x) => ({ ...x, name: (e.target as HTMLInputElement).value }))} />
+          <input ref={nameRef} type="text" value={c.name} maxLength={200} required onInput={(e) => onChange((x) => ({ ...x, name: (e.target as HTMLInputElement).value }))} />
         </label>
         <div class="row">
-          <NumberField label="Amount" value={c.amount} min={0} onChange={(v) => onChange((x) => ({ ...x, amount: v ?? 0 }))} />
+          <NumberField label="Amount" value={c.amount} min={0} onChange={(v) => onChange((x) => setAmount(x, v ?? 0))} />
           <label class="field">
             <span>Unit</span>
-            <select value={c.unit} disabled={units.length === 1} onChange={(e) => onChange((x) => ({ ...x, unit: (e.target as HTMLSelectElement).value as Unit }))}>
+            <select value={c.unit} disabled={units.length === 1} onChange={(e) => onChange((x) => setAmount(x, x.amount, (e.target as HTMLSelectElement).value as Unit))}>
               {units.map((u) => (
                 <option key={u} value={u}>
                   {UNIT_LABEL[u]}
@@ -133,7 +153,7 @@ function CandidateCard({ c, index, onChange, onRemove }: { c: Candidate; index: 
           <fieldset class="fieldset">
             <legend>Values for this amount (optional)</legend>
             <div class="grid4">
-              <NumberField label="Energy (kcal)" value={typed?.kcal ?? null} min={0} onChange={(v) => setTyped({ kcal: v })} />
+              <NumberField label={`Energy (${settings.energyUnit})`} value={energyShown} min={0} onChange={(v) => setTyped({ kcal: v == null ? null : kj ? v / KJ_PER_KCAL : v })} />
               <NumberField label="Protein (g)" value={typed?.protein ?? null} min={0} onChange={(v) => setTyped({ protein: v })} />
               <NumberField label="Carbs (g)" value={typed?.carbs ?? null} min={0} onChange={(v) => setTyped({ carbs: v })} />
               <NumberField label="Fat (g)" value={typed?.fat ?? null} min={0} onChange={(v) => setTyped({ fat: v })} />

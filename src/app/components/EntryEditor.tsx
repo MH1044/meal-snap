@@ -3,6 +3,8 @@ import { Dialog } from './Dialog';
 import { useApp, useFormat } from '../state';
 import { del, put } from '../../lib/db';
 import { overrideEntry, rescaleEntry, type Certainty } from '../../lib/items';
+import { KJ_PER_KCAL } from '../../lib/range';
+import { LIMITS } from '../../lib/items';
 import { MEALS, MEAL_LABELS, type Entry, type Meal, type Nutrients } from '../../lib/types';
 import { NutrientLine } from './NutrientLine';
 import { NumberField } from './Fields';
@@ -28,7 +30,8 @@ export function EntryEditor({ entry, onClose, onSaved }: { entry: Entry; onClose
   const save = async (ev: Event) => {
     ev.preventDefault();
     if (!name.trim()) return setError('Give the food a name.');
-    if (!amount || amount <= 0) return setError('Enter an amount above zero.');
+    if (!amount || amount <= 0 || amount > LIMITS.amount) return setError(`Enter an amount between 0 and ${LIMITS.amount.toLocaleString('en-GB')}.`);
+    if (override && Object.entries(vals).some(([k, v]) => v != null && (!(v >= 0) || v > (k === 'kcal' ? LIMITS.kcal : LIMITS.macro)))) return setError('Energy and nutrients must be zero or more, and not impossibly large.');
     await put('entries', { ...preview, name: name.trim().slice(0, 200), meal });
     onSaved(`Updated ${name.trim()}.`);
   };
@@ -76,7 +79,12 @@ export function EntryEditor({ entry, onClose, onSaved }: { entry: Entry; onClose
                   Your values for {amount ?? entry.amount} {unitLabel}
                 </legend>
                 <div class="grid4">
-                  <NumberField label="Energy (kcal)" value={vals.kcal} onChange={(v) => setVals({ ...vals, kcal: v })} min={0} />
+                  <NumberField
+                    label={`Energy (${settings.energyUnit})`}
+                    value={vals.kcal == null ? null : settings.energyUnit === 'kJ' ? Math.round(vals.kcal * KJ_PER_KCAL * 10) / 10 : vals.kcal}
+                    onChange={(v) => setVals({ ...vals, kcal: v == null ? null : settings.energyUnit === 'kJ' ? v / KJ_PER_KCAL : v })}
+                    min={0}
+                  />
                   <NumberField label="Protein (g)" value={vals.protein} onChange={(v) => setVals({ ...vals, protein: v })} min={0} />
                   <NumberField label="Carbs (g)" value={vals.carbs} onChange={(v) => setVals({ ...vals, carbs: v })} min={0} />
                   <NumberField label="Fat (g)" value={vals.fat} onChange={(v) => setVals({ ...vals, fat: v })} min={0} />

@@ -24,7 +24,7 @@ const MAX_ITEMS = 20;
 const LIMITS = { grams: 5000, kcal: 5000, macro: 500 };
 
 function num(v: unknown, max: number): number | null {
-  const n = typeof v === 'string' ? Number(v.replace(/[^\d.]/g, '')) : v;
+  const n = typeof v === 'string' ? (/^\s*\d/.test(v) ? parseFloat(v) : NaN) : v;
   return typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= max ? n : null;
 }
 
@@ -32,6 +32,7 @@ function pair(lo: unknown, hi: unknown, max: number): Range | null {
   const a = num(lo, max);
   const b = num(hi, max);
   if (a == null && b == null) return null;
+  if ((a ?? 0) <= 0 && (b ?? 0) <= 0) return null;
   return widen(range(a ?? b!, b ?? a!), AI_MIN_UNCERTAINTY);
 }
 
