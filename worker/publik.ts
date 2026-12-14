@@ -26,7 +26,12 @@ interface Ctx {
 }
 
 export const PUBLIK_API = 'https://publikhq.com/api/v1';
-export const APP_SLUG = 'ladlelog';
+const INSTALLS_URL = 'https://publikhq.com/api/v1/installs';
+const TELEMETRY_URL = 'https://publikhq.com/api/v1/telemetry';
+const WALLET_URL = 'https://publikhq.com/api/v1/wallet';
+const CHAT_URL = 'https://publikhq.com/api/v1/chat/completions';
+// publik's listing scan looks for this exact line.
+export const APP_SLUG = "ladlelog";
 export const APP_VERSION = '1.0.0';
 export const COOKIE = '__Host-ll_publik';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 180;
@@ -147,7 +152,7 @@ function configured(env: Env): env is Env & { PUBLIK_APP_TOKEN: string; PUBLIK_I
 async function provision(env: Env & { PUBLIK_APP_TOKEN: string; PUBLIK_INSTALL_SECRET: string }, s: Session, f: Fetch): Promise<Session | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const install_id = await installId(env.PUBLIK_INSTALL_SECRET, s.d, s.g);
-    const res = await f(`${PUBLIK_API}/installs`, {
+    const res = await f(INSTALLS_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -184,13 +189,13 @@ interface Wallet {
 }
 
 async function wallet(key: string, f: Fetch): Promise<{ status: number; w: Wallet }> {
-  const res = await f(`${PUBLIK_API}/wallet`, { headers: { authorization: `Bearer ${key}` } });
+  const res = await f(WALLET_URL, { headers: { authorization: `Bearer ${key}` } });
   const w = res.ok ? ((await res.json().catch(() => ({}))) as Wallet) : {};
   return { status: res.status, w };
 }
 
 function telemetry(env: Env, s: Session, id: string, event: 'app_opened' | 'active_session', f: Fetch): Promise<unknown> {
-  return f(`${PUBLIK_API}/telemetry`, {
+  return f(TELEMETRY_URL, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${s.k}` },
     body: JSON.stringify({ v: 1, app: env.PUBLIK_APP_SLUG || APP_SLUG, install_id: id, event, app_version: APP_VERSION, os: 'web' }),
@@ -275,7 +280,7 @@ async function chat(req: Request, env: Env, f: Fetch): Promise<Response> {
   };
   let upstream: Response;
   try {
-    upstream = await f(`${PUBLIK_API}/chat/completions`, {
+    upstream = await f(CHAT_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${s.k}` },
       body: JSON.stringify(forward),
