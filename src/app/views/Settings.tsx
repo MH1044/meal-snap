@@ -171,7 +171,7 @@ function AiSettings() {
 }
 
 function ProviderConfig({ id, chrome }: { id: ProviderId; chrome: string }) {
-  const { settings, updateSettings, announce } = useApp();
+  const { settings, updateSettings, announce, version } = useApp();
   const info = providerInfo(id);
   const [model, setModel] = useState(settings.ai.models[id] ?? '');
   const [keyInput, setKeyInput] = useState('');
@@ -185,6 +185,7 @@ function ProviderConfig({ id, chrome }: { id: ProviderId; chrome: string }) {
     setKeyInput('');
     if (id === 'publik') void publikStatus().then(setPublik);
   }, [id]);
+  useEffect(() => setHasKey(!!keyStore.get(id)), [version]);
 
   const saveModel = (e: Event) => {
     e.preventDefault();

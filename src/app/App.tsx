@@ -51,7 +51,7 @@ const TITLES: Record<string, string> = {
 
 function Shell() {
   const route = useRoute();
-  const { ready, updateSettings, announce } = useApp();
+  const { ready, updateSettings, announce, bump } = useApp();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
 
@@ -60,13 +60,15 @@ function Shell() {
     const q = new URLSearchParams(location.search);
     const code = q.get('code');
     if (q.get('connect') !== 'openrouter' || !code) return;
+    // Drop the one-time code from the address bar, then show Settings.
     history.replaceState(null, '', '/app/#/settings');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
     completeConnect(code)
       .then(async (key) => {
         keyStore.set('openrouter', key);
         await updateSettings((s) => ({ ...s, ai: { ...s.ai, provider: 'openrouter' } }));
         announce('OpenRouter is connected. Your key is stored only in this browser.');
-        location.hash = '#/settings';
+        bump();
       })
       .catch((e: Error) => announce(e.message));
   }, []);
