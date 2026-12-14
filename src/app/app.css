@@ -52,7 +52,8 @@ h1[tabindex='-1']:focus {
   outline: none;
 }
 h1[tabindex='-1']:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: none;
+  text-decoration: underline dotted var(--line);
 }
 
 .card {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanBarcode, isValidGtin } from '../../src/lib/barcode';
 import { addDays, friendlyDate, isValidIsoDate, lastSevenDays } from '../../src/lib/dates';
 import { fitWithin } from '../../src/lib/image';
-import { blankManual, defaultMeal, fromAi, fromCustom, fromFood, gramsFor, nutrientsFor, overrideEntry, replaceWithFood, rescaleEntry, toCustomFood, toEntry, withTypedValues } from '../../src/lib/items';
+import { type Candidate, blankManual, defaultMeal, fromAi, fromCustom, fromFood, gramsFor, nutrientsFor, overrideEntry, replaceWithFood, rescaleEntry, toCustomFood, toEntry, withTypedValues } from '../../src/lib/items';
 import { parseEstimate } from '../../src/lib/ai/prompt';
 import type { FoodRecord } from '../../src/lib/types';
 import { mergeSettings, defaultSettings } from '../../src/lib/settings';
@@ -101,7 +101,7 @@ describe('candidates', () => {
   });
 
   it('handles typed manual values and saving as a custom food', () => {
-    let c = { ...blankManual(), name: 'Flapjack', amount: 1, unit: 'serving' as const, certainty: 'weighed' as const };
+    let c: Candidate = { ...blankManual(), name: 'Flapjack', amount: 1, unit: 'serving', certainty: 'weighed' };
     expect(nutrientsFor(c).kcal).toBeNull();
     c = withTypedValues(c, { kcal: 300, protein: 4, carbs: null, fat: null });
     expect(nutrientsFor(c).kcal!.low).toBeCloseTo(270);

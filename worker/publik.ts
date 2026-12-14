@@ -71,7 +71,7 @@ function hexToBytes(hex: string): Uint8Array {
 }
 
 async function aesKey(hex: string): Promise<CryptoKey> {
-  return crypto.subtle.importKey('raw', hexToBytes(hex), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  return crypto.subtle.importKey('raw', hexToBytes(hex) as Uint8Array<ArrayBuffer>, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
 export async function sealSession(s: Session, keyHex: string): Promise<string> {

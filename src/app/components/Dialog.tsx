@@ -29,8 +29,29 @@ export function Dialog(props: { open: boolean; title: string; onClose: () => voi
       (opener.current as HTMLElement | null)?.focus?.();
       if (props.open) props.onClose();
     };
+    // Keep Tab and Shift+Tab cycling inside the dialog (native modals can let focus leave the page).
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const items = [...d.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter(
+        (el) => el.offsetParent !== null,
+      );
+      if (!items.length) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      if (e.shiftKey && (document.activeElement === first || !d.contains(document.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     d.addEventListener('close', onClose);
-    return () => d.removeEventListener('close', onClose);
+    d.addEventListener('keydown', onKey);
+    return () => {
+      d.removeEventListener('close', onClose);
+      d.removeEventListener('keydown', onKey);
+    };
   }, [props.open, props.onClose]);
 
   return (
