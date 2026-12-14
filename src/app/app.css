@@ -387,6 +387,21 @@ textarea {
   z-index: 5;
 }
 
+.actions__problem {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--danger);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+/* Leave room so the sticky bar never hides the last field. */
+.review__list {
+  scroll-padding-bottom: 160px;
+}
+.review {
+  padding-bottom: var(--space-4);
+}
+
 /* Add */
 .add__context {
   display: flex;

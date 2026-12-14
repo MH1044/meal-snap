@@ -73,6 +73,11 @@ export function Review(props: {
         </p>
       )}
       <div class="actions actions--sticky">
+        {problem && (
+          <p class="actions__problem" role="status">
+            {problem}
+          </p>
+        )}
         <button type="button" class="btn" onClick={save} disabled={props.saving || invalid}>
           {props.saving ? 'Saving…' : `Save to diary (${MEAL_LABELS[props.meal].toLowerCase()})`}
         </button>
@@ -83,11 +88,6 @@ export function Review(props: {
           Discard all
         </button>
       </div>
-      {problem && (
-        <p class="hint" role="status">
-          {problem}
-        </p>
-      )}
     </section>
   );
 }

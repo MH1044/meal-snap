@@ -120,3 +120,23 @@ test('tabs in Add food work with arrow keys', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Barcode' })).toBeFocused();
   await expect(page.getByRole('tab', { name: 'Barcode' })).toHaveAttribute('aria-selected', 'true');
 });
+
+test('a day note typed just before a reload is kept', async ({ page }) => {
+  await openApp(page);
+  await page.getByLabel('Notes for the day').fill('Quick note');
+  await page.reload();
+  await expect(page.getByLabel('Notes for the day')).toHaveValue('Quick note');
+  await page.reload();
+  await expect(page.getByLabel('Notes for the day')).toHaveValue('Quick note');
+});
+
+test('the reason Save is disabled is shown next to the button', async ({ page }) => {
+  await page.goto('/app/#/add');
+  await page.getByRole('tab', { name: 'Type it' }).click();
+  await page.getByRole('button', { name: 'Start typing a food' }).click();
+  await expect(page.getByLabel('Name')).toBeFocused();
+  await page.getByLabel('Name').fill('X');
+  await page.getByLabel('Energy (kcal)').fill('-200');
+  await expect(page.getByRole('button', { name: /Save to diary/ })).toBeDisabled();
+  await expect(page.locator('.actions--sticky .actions__problem')).toBeInViewport();
+});

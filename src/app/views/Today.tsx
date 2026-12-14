@@ -17,6 +17,8 @@ const SOURCE_LABEL: Record<Entry['source'], string> = {
   manual: 'Typed in',
 };
 
+const NOTE_DRAFT = 'ladlelog.noteDraft';
+
 export function amountLabel(e: Pick<Entry, 'amount' | 'unit'>, grams: (r: Entry['grams']) => string | null, g: Entry['grams']): string {
   if (e.unit === 'serving') {
     const s = `${e.amount} ${e.amount === 1 ? 'serving' : 'servings'}`;
@@ -42,7 +44,17 @@ export function Today({ params }: { params: URLSearchParams }) {
     Promise.all([entriesOn(date), get('dayNotes', date)]).then(([list, n]) => {
       if (!live) return;
       setEntries(list);
-      setNote(n?.text ?? '');
+      let draft: { date: string; text: string } | null = null;
+      try {
+        draft = JSON.parse(localStorage.getItem(NOTE_DRAFT) ?? 'null');
+      } catch {
+        draft = null;
+      }
+      if (draft && draft.date === date && typeof draft.text === 'string' && draft.text !== (n?.text ?? '')) {
+        // Recover text typed just before the page was closed or reloaded.
+        setNote(draft.text);
+        void saveNote(draft.text);
+      } else setNote(n?.text ?? '');
     });
     return () => {
       live = false;
@@ -52,6 +64,12 @@ export function Today({ params }: { params: URLSearchParams }) {
   const saveNote = async (text: string) => {
     if (text.trim()) await put('dayNotes', { date, text: text.slice(0, 2000), updatedAt: Date.now() });
     else await del('dayNotes', date);
+    try {
+      const d = JSON.parse(localStorage.getItem(NOTE_DRAFT) ?? 'null') as { date: string; text: string } | null;
+      if (d && d.date === date && d.text === text) localStorage.removeItem(NOTE_DRAFT);
+    } catch {
+      /* storage unavailable */
+    }
   };
 
   const pending = useRef<string | null>(null);
@@ -66,6 +84,12 @@ export function Today({ params }: { params: URLSearchParams }) {
   const onNote = (text: string) => {
     setNote(text);
     pending.current = text;
+    // A synchronous draft survives an immediate reload, before the database write finishes.
+    try {
+      localStorage.setItem(NOTE_DRAFT, JSON.stringify({ date, text }));
+    } catch {
+      /* storage unavailable */
+    }
     window.clearTimeout(noteTimer.current);
     noteTimer.current = window.setTimeout(flushNote, 400);
   };
