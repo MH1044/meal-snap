@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ladlelog",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-12-14",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+    // Static files are served first; only /api/* reaches the Worker script.
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "PUBLIK_APP_SLUG": "ladlelog"
+  },
+  // Secrets (set with `wrangler secret put`, never committed):
+  //   PUBLIK_APP_TOKEN, PUBLIK_INSTALL_SECRET, PUBLIK_COOKIE_KEY
+  "ratelimits": [
+    {
+      "name": "PUBLIK_LIMITER",
+      "namespace_id": "4711",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ],
+  "observability": { "enabled": false }
+}
