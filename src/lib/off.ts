@@ -111,11 +111,14 @@ export async function lookupBarcode(code: string, f: Fetch = fetch, now = Date.n
   const key = `bc:${code}`;
   const hit = await cached<FoodRecord | null>(key, now);
   if (hit) return hit;
-  const data = (await getJson(`${OFF_PRODUCT_BASE}/api/v3/product/${encodeURIComponent(code)}?fields=${FIELDS}`, f)) as {
+  // The v2 product endpoint is used because it answers unknown barcodes with HTTP 200 and
+  // `status: 0`; v3 answers with HTTP 404, which browsers report as a console error.
+  const data = (await getJson(`${OFF_PRODUCT_BASE}/api/v2/product/${encodeURIComponent(code)}.json?fields=${FIELDS}`, f)) as {
     product?: Record<string, unknown>;
-    status?: string;
+    status?: number | string;
   };
-  const rec = data.product ? parseProduct(data.product, code) : null;
+  const found = data.status === 1 || data.status === 'success' || (data.status == null && !!data.product);
+  const rec = found && data.product ? parseProduct(data.product, code) : null;
   if (!rec) throw new OffError('That barcode is not in Open Food Facts yet. You can enter it manually.', 'not_found');
   await remember(key, rec, now);
   return rec;

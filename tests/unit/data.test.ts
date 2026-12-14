@@ -117,11 +117,11 @@ describe('Open Food Facts', () => {
     expect(p.url).toBe('https://world.openfoodfacts.org/product/1');
   });
 
-  it('looks up a barcode with the v3 API, sends an app identifier and caches the result', async () => {
-    const { f, calls } = fakeFetch(() => json({ product: { code: '5000159407236', product_name: 'Mars', brands: 'Mars', nutriments: { 'energy-kcal_100g': 450 } }, status: 'success' }));
+  it('looks up a barcode with the product API, sends an app identifier and caches the result', async () => {
+    const { f, calls } = fakeFetch(() => json({ product: { code: '5000159407236', product_name: 'Mars', brands: 'Mars', nutriments: { 'energy-kcal_100g': 450 } }, status: 1 }));
     const r = await lookupBarcode('5000159407236', f, 1000);
     expect(r.name).toBe('Mars');
-    expect(calls[0]!.url).toMatch(/^https:\/\/world\.openfoodfacts\.org\/api\/v3\/product\/5000159407236\?fields=/);
+    expect(calls[0]!.url).toMatch(/^https:\/\/world\.openfoodfacts\.org\/api\/v2\/product\/5000159407236\.json\?fields=/);
     expect((calls[0]!.init!.headers as Record<string, string>)['X-User-Agent']).toMatch(/^Ladlelog\//);
     await lookupBarcode('5000159407236', f, 2000);
     expect(calls).toHaveLength(1); // cached
@@ -130,7 +130,7 @@ describe('Open Food Facts', () => {
   });
 
   it('reports not found, rate limits and network failures', async () => {
-    await expect(lookupBarcode('123', fakeFetch(() => json({ status: 'failure' }, 404)).f)).rejects.toMatchObject({ kind: 'not_found' });
+    await expect(lookupBarcode('123', fakeFetch(() => json({ status: 0, status_verbose: 'product not found' })).f)).rejects.toMatchObject({ kind: 'not_found' });
     await expect(lookupBarcode('124', fakeFetch(() => new Response('', { status: 429 })).f)).rejects.toMatchObject({ kind: 'rate_limited' });
     await expect(
       lookupBarcode(
