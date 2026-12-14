@@ -1,0 +1,17 @@
+name: Out-of-date comparison fact
+description: A comparison page or price on the site is wrong or out of date
+labels: [content]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      placeholder: /alternatives/cal-ai/
+    validations:
+      required: true
+  - type: textarea
+    id: fact
+    attributes:
+      label: What is wrong, and a public source showing the current fact
+    validations:
+      required: true
