@@ -17,3 +17,6 @@ blob-report/
 .lighthouseci/
 lhci-report/
 qa/
+# signing keys never belong in the repository
+*.jks
+*.keystore
