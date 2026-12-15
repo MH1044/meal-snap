@@ -33,8 +33,9 @@ jobs:
           path: src-tauri/target/release/bundle/nsis/*-setup.exe
           if-no-files-found: error
 
+  # Intel Mac runners: Apple-silicon runners were repeatedly unavailable (capacity).
   mac:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -101,6 +102,11 @@ jobs:
           "$tools/apksigner" sign --ks "$RUNNER_TEMP/key.jks" --ks-pass env:KEYSTORE_PASSWORD --out "$name" aligned.apk
           rm "$RUNNER_TEMP/key.jks"
           "$tools/apksigner" verify --min-sdk-version 24 "$name"
+      - name: Make room on the disk for the phone emulator
+        run: |
+          rm -rf src-tauri/target src-tauri/gen/android/app/build ~/.gradle/caches ~/.cargo/registry
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost "$AGENT_TOOLSDIRECTORY/CodeQL"
+          df -h /
       - name: Allow the emulator to use the processor's help
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -112,6 +118,7 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          disk-size: 4096M
           script: bash scripts/android-try.sh
       - uses: actions/upload-artifact@v7
         with: { name: android, path: 'Ladlelog_android*.apk', if-no-files-found: error }
@@ -122,17 +129,17 @@ jobs:
   # An iPhone app that people can install has to be signed with a paid Apple developer account.
   # Until there is one, this builds for the iPhone simulator, which shows that the app works.
   iphone:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
-      - run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - run: rustup target add aarch64-apple-ios x86_64-apple-ios
       - run: npm ci
       - name: Make the iPhone project
         run: npx tauri ios init --ci --skip-targets-install && npx tauri icon public/icons/icon-512.png
-      - run: npx tauri ios build --debug --target aarch64-sim
+      - run: npx tauri ios build --debug --target x86_64
       - name: Open the app on a simulator and take a picture
         run: |
           app=$(find src-tauri/gen/apple/build -name 'Ladlelog.app' -type d | head -1)
