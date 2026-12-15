@@ -139,7 +139,12 @@ jobs:
       - run: npm ci
       - name: Make the iPhone project
         run: npx tauri ios init --ci --skip-targets-install && npx tauri icon public/icons/icon-512.png
-      - run: npx tauri ios build --debug --target x86_64
+      # A simulator build needs no signing. `tauri ios build` makes a signed archive, which needs a paid account.
+      - name: Build for the iPhone simulator
+        run: >-
+          xcodebuild -project src-tauri/gen/apple/ladlelog.xcodeproj -scheme ladlelog_iOS -configuration debug
+          -sdk iphonesimulator -arch x86_64 -derivedDataPath src-tauri/gen/apple/build
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: Open the app on a simulator and take a picture
         run: |
           app=$(find src-tauri/gen/apple/build -name 'Ladlelog.app' -type d | head -1)
