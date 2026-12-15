@@ -33,10 +33,11 @@ jobs:
           path: src-tauri/target/release/bundle/nsis/*-setup.exe
           if-no-files-found: error
 
-  # Intel Mac runners: Apple-silicon runners were repeatedly unavailable (capacity).
+  # macos-15 (Apple silicon): macos-latest was repeatedly unavailable, and on Intel runners
+  # Homebrew builds the iPhone tools from source, which takes over 20 minutes.
   mac:
-    runs-on: macos-26-intel
-    timeout-minutes: 30
+    runs-on: macos-15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -129,13 +130,13 @@ jobs:
   # An iPhone app that people can install has to be signed with a paid Apple developer account.
   # Until there is one, this builds for the iPhone simulator, which shows that the app works.
   iphone:
-    runs-on: macos-26-intel
-    timeout-minutes: 40
+    runs-on: macos-15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
-      - run: rustup target add aarch64-apple-ios x86_64-apple-ios
+      - run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
       - run: npm ci
       - name: Make the iPhone project
         run: npx tauri ios init --ci --skip-targets-install && npx tauri icon public/icons/icon-512.png
@@ -143,7 +144,7 @@ jobs:
       - name: Build for the iPhone simulator
         run: >-
           xcodebuild -project src-tauri/gen/apple/ladlelog.xcodeproj -scheme ladlelog_iOS -configuration debug
-          -sdk iphonesimulator -arch x86_64 -derivedDataPath src-tauri/gen/apple/build
+          -sdk iphonesimulator -arch arm64 -derivedDataPath src-tauri/gen/apple/build
           CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: Open the app on a simulator and take a picture
         run: |
