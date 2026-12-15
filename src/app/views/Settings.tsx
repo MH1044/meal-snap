@@ -3,13 +3,18 @@ import { useApp } from '../state';
 import { DEFAULT_MODELS, keyStore, mergeSettings, validReference, type ProviderId, type Settings } from '../../lib/settings';
 import { all, bulkPut, clear, clearAll, closeDb, count, DB_NAME } from '../../lib/db';
 import { parseImport, toCsv, toJson } from '../../lib/export';
-import { chromeAvailability, formatMicros, providerInfo, PROVIDERS, publikStatus, type PublikStatus } from '../../lib/ai';
+import { chromeAvailability, formatMicros, providerInfo, PROVIDERS, publikStatus, useLeft, type PublikStatus } from '../../lib/ai';
 import { startConnect } from '../../lib/ai/openrouter-oauth';
 import { isoDate } from '../../lib/dates';
+import { IS_APP, isPhone, native } from '../../lib/native';
 import { NumberField } from '../components/Fields';
 import { BeatSupport } from '../components/BeatSupport';
 
-function download(name: string, type: string, text: string) {
+const HERE = IS_APP ? 'on this device' : 'in this browser';
+
+/** Saves an export. False when the person cancelled; throws when the file could not be saved. */
+async function download(name: string, type: string, text: string): Promise<boolean> {
+  if (IS_APP) return native.saveExport(name, text);
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
   a.href = url;
@@ -18,6 +23,7 @@ function download(name: string, type: string, text: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }
 
 export function SettingsView() {
@@ -87,7 +93,7 @@ export function SettingsView() {
         <h2 id="s-support">Support</h2>
         <BeatSupport hideNumbersHint />
         <p>
-          <a href="#/about">About Ladlelog</a> · <a href="/support/">Support the project</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a>
+          <a href="#/about">About Ladlelog</a> · {!IS_APP && <><a href="/support/">Pricing and support</a> · </>}<a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a>
         </p>
       </section>
     </section>
@@ -145,11 +151,11 @@ function AiSettings() {
       <p>One AI request is made per photo, only when you press “Estimate”. With AI off, barcode, search, saved foods and typing all still work.</p>
       <fieldset class="fieldset">
         <legend>Provider</legend>
-        {PROVIDERS.filter((x) => x.id !== 'chrome' || (chrome !== 'unsupported' && chrome !== 'unavailable')).map((x) => (
+        {PROVIDERS.filter((x) => (x.id === 'chrome' ? !IS_APP && chrome !== 'unsupported' && chrome !== 'unavailable' : x.id !== 'ollama' || !IS_APP || !isPhone())).map((x) => (
           <label class="check" key={x.id}>
             <input type="radio" name="provider" checked={p === x.id} onChange={() => choose(x.id)} />
             <span>
-              {x.group === 'publik' ? 'publik: no setup, pay as you go' : x.group === 'own-key' ? `Your own key: ${x.label}` : x.group === 'local' ? `Local: ${x.label}` : 'Off'}
+              {x.group === 'publik' ? (IS_APP ? 'publik' : 'publik: no setup, pay as you go') : x.group === 'own-key' ? `Your own key: ${x.label}` : x.group === 'local' ? `Local: ${x.label}` : 'Off'}
             </span>
           </label>
         ))}
@@ -202,7 +208,7 @@ function ProviderConfig({ id, chrome }: { id: ProviderId; chrome: string }) {
     keyStore.set(id, keyInput);
     setKeyInput('');
     setHasKey(true);
-    announce(`${info.label} key saved in this browser only.`);
+    announce(`${info.label} key saved only ${HERE}.`);
   };
 
   const forget = () => {
@@ -217,13 +223,13 @@ function ProviderConfig({ id, chrome }: { id: ProviderId; chrome: string }) {
       {id === 'publik' && (
         <div>
           {publik == null && <p>Checking publik…</p>}
-          {publik?.state === 'unconfigured' && (
+          {!IS_APP && publik?.state === 'unconfigured' && (
             <p class="warning" role="note">
               publik is not available yet on this site. It needs this site’s small publik route to be set up. Choose another option for now.
             </p>
           )}
-          {publik?.state === 'error' && <p class="warning">Could not reach publik. Try again later.</p>}
-          {publik?.state === 'sign_in' && (
+          {(publik?.state === 'error' || publik?.state === 'unreachable') && <p class="warning">Could not reach publik. Try again later.</p>}
+          {!IS_APP && publik?.state === 'sign_in' && (
             <p>
               {publik.signInUrl ? (
                 <a class="btn" href={publik.signInUrl}>
@@ -234,7 +240,7 @@ function ProviderConfig({ id, chrome }: { id: ProviderId; chrome: string }) {
               )}
             </p>
           )}
-          {publik?.state === 'claimed' && (
+          {!IS_APP && publik?.state === 'claimed' && (
             <p>
               Signed in with publik.{publik.balanceMicros != null && ` Balance: ${formatMicros(publik.balanceMicros)}.`}{' '}
               <button
@@ -250,15 +256,16 @@ function ProviderConfig({ id, chrome }: { id: ProviderId; chrome: string }) {
               </button>
             </p>
           )}
-          <p class="hint">
+          {IS_APP && publik && <PublikInApp status={publik} />}
+          {!IS_APP && <p class="hint">
             publik bills your own publik balance for each photo. Ladlelog never sees or stores card details. Your publik sign-in is kept in a secure, encrypted cookie for this site.
-          </p>
+          </p>}
         </div>
       )}
 
       {info.needsKey && (
         <div>
-          {id === 'openrouter' && (
+          {id === 'openrouter' && !IS_APP && (
             <p>
               <button type="button" class="btn" onClick={() => void startConnect()}>
                 Connect OpenRouter
@@ -268,7 +275,7 @@ function ProviderConfig({ id, chrome }: { id: ProviderId; chrome: string }) {
           )}
           {hasKey ? (
             <p>
-              A key is saved in this browser.{' '}
+              A key is saved {HERE}.{' '}
               <button type="button" class="btn btn--ghost btn--small" onClick={forget}>
                 Forget key
               </button>
@@ -276,7 +283,7 @@ function ProviderConfig({ id, chrome }: { id: ProviderId; chrome: string }) {
           ) : (
             <form class="searchbar" onSubmit={saveKey}>
               <label class="field">
-                <span>{id === 'openrouter' ? 'Or paste an OpenRouter key' : `${info.label} API key`}</span>
+                <span>{id === 'openrouter' && !IS_APP ? 'Or paste an OpenRouter key' : `${info.label} API key`}</span>
                 <input type="password" autoComplete="off" spellcheck={false} value={keyInput} onInput={(e) => setKeyInput((e.target as HTMLInputElement).value)} />
               </label>
               <button type="submit" class="btn btn--small" disabled={!keyInput.trim()}>
@@ -284,7 +291,7 @@ function ProviderConfig({ id, chrome }: { id: ProviderId; chrome: string }) {
               </button>
             </form>
           )}
-          <p class="hint">The key is stored only in this browser and sent only to {info.host}. Set a spending limit with the provider.</p>
+          <p class="hint">The key is stored only {HERE} and sent only to {info.host}. Set a spending limit with the provider.</p>
         </div>
       )}
 
@@ -335,22 +342,76 @@ function ProviderConfig({ id, chrome }: { id: ProviderId; chrome: string }) {
   );
 }
 
+/** publik in the downloaded app: what is left, as a share and never an amount, and signing out. */
+function PublikInApp({ status }: { status: PublikStatus }) {
+  const { announce } = useApp();
+  const [countUse, setCountUse] = useState(status.countUse !== false);
+  const signOut = async () => {
+    try {
+      await native.signOut();
+      location.reload();
+    } catch (e) {
+      announce(String(e));
+    }
+  };
+  const left = isPhone() ? null : useLeft(status);
+  if (status.state !== 'claimed') return status.message ? <p class="warning">{status.message}</p> : null;
+  return (
+    <>
+      <p>
+        {status.offline ? 'You are signed in. publik is not reachable right now.' : 'Signed in with publik.'}
+        {left && ` ${left}.`}{' '}
+        <button type="button" class="btn btn--quiet btn--small" onClick={() => void signOut()}>
+          Sign out
+        </button>
+      </p>
+      <label class="switch">
+        <input
+          type="checkbox"
+          checked={countUse}
+          onChange={(e) => {
+            const on = (e.target as HTMLInputElement).checked;
+            setCountUse(on);
+            native.countUse(on).catch((err: unknown) => {
+              setCountUse(!on);
+              announce(String(err));
+            });
+          }}
+        />
+        <span>
+          <strong>Count my use for publik</strong>
+          <br />
+          Tells publik that the app was opened. Nothing from your diary is included.
+        </span>
+      </label>
+      <p class="hint">Each photo estimate uses your own publik account. Ladlelog never sees card details.</p>
+    </>
+  );
+}
+
 function DataSettings({ onImported }: { onImported: (msg: string) => void }) {
   const { settings, updateSettings, bump, announce } = useApp();
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState('');
   const file = useRef<HTMLInputElement>(null);
 
+  const save = async (name: string, type: string, text: string, done: string) => {
+    setError('');
+    try {
+      if (await download(name, type, text)) announce(done);
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
   const exportCsv = async () => {
     const [e, n] = await Promise.all([all('entries'), all('dayNotes')]);
-    download(`ladlelog-${isoDate()}.csv`, 'text/csv;charset=utf-8', '﻿' + toCsv(e, n));
-    announce(`Exported ${e.length} entries as CSV.`);
+    await save(`ladlelog-${isoDate()}.csv`, 'text/csv;charset=utf-8', '﻿' + toCsv(e, n), `Exported ${e.length} entries as CSV.`);
   };
 
   const exportJson = async () => {
     const [entries, dayNotes, customFoods] = await Promise.all([all('entries'), all('dayNotes'), all('customFoods')]);
-    download(`ladlelog-${isoDate()}.json`, 'application/json', toJson({ entries, dayNotes, customFoods, settings }));
-    announce(`Exported ${entries.length} entries as JSON.`);
+    await save(`ladlelog-${isoDate()}.json`, 'application/json', toJson({ entries, dayNotes, customFoods, settings }), `Exported ${entries.length} entries as JSON.`);
   };
 
   const importJson = async (f: File) => {
@@ -377,12 +438,17 @@ function DataSettings({ onImported }: { onImported: (msg: string) => void }) {
     } catch {
       /* ignore */
     }
-    await fetch('/api/publik/signout', { method: 'POST', credentials: 'same-origin' }).catch(() => undefined);
+    if (IS_APP) await native.signOut().catch(() => undefined);
+    else await fetch('/api/publik/signout', { method: 'POST', credentials: 'same-origin' }).catch(() => undefined);
     await closeDb();
     await new Promise<void>((resolve) => {
       const r = indexedDB.deleteDatabase(DB_NAME);
       r.onsuccess = r.onerror = r.onblocked = () => resolve();
     });
+    if (IS_APP) {
+      location.reload();
+      return;
+    }
     await updateSettings(() => mergeSettings(null));
     setConfirm(false);
     bump();
@@ -392,7 +458,7 @@ function DataSettings({ onImported }: { onImported: (msg: string) => void }) {
   return (
     <section class="card" aria-labelledby="s-data">
       <h2 id="s-data">Your data</h2>
-      <p>Your diary is stored only in this browser on this device. Export it to keep a copy or move it.</p>
+      <p>Your diary is stored only {IS_APP ? 'in this app' : 'in this browser'} on this device. Export it to keep a copy or move it.</p>
       <div class="button-row">
         <button type="button" class="btn btn--ghost" onClick={exportCsv}>
           Export CSV

@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "The diary window gets Tauri's core permissions only. Saving a file, opening a link and talking to publik go through the app's own commands, which check what they are given. publik's sign-in page is a remote page, so it can call none of them.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

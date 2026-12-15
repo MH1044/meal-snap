@@ -8,6 +8,7 @@ import type { ProviderId } from '../../lib/settings';
 import { ProviderPicker } from './ProviderPicker';
 import { Dialog } from './Dialog';
 import { Icon } from './Icon';
+import { IS_APP, isPhone, native } from '../../lib/native';
 
 type Phase = 'idle' | 'processing' | 'ready' | 'estimating' | 'empty';
 
@@ -17,7 +18,7 @@ export function PhotoTab({ onItems, onSwitch, onManual }: { onItems: (c: Candida
   const [phase, setPhase] = useState<Phase>('idle');
   const [img, setImg] = useState<Downscaled | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [error, setError] = useState<{ msg: string; link?: string; linkText?: string } | null>(null);
+  const [error, setError] = useState<{ msg: string; link?: string; linkText?: string; plan?: boolean } | null>(null);
   const [notice, setNotice] = useState(false);
   const [publik, setPublik] = useState<PublikStatus | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -94,7 +95,8 @@ export function PhotoTab({ onItems, onSwitch, onManual }: { onItems: (c: Candida
       }
       setPhase('ready');
       if (e instanceof AiError) {
-        if (e.kind === 'credit') setError({ msg: e.message, link: e.link, linkText: 'Add publik credit' });
+        if (e.kind === 'credit' && IS_APP && provider === 'publik') setError({ msg: e.message, link: '#/settings', linkText: 'Use my own key', plan: !isPhone() });
+        else if (e.kind === 'credit') setError({ msg: e.message, link: e.link, linkText: 'Add publik credit' });
         else if (e.kind === 'sign_in' || e.kind === 'auth') setError({ msg: e.message, link: '#/settings', linkText: 'Open Settings' });
         else if (e.kind === 'unavailable') setError({ msg: `${info.label} is not available yet. ${e.message}`, link: '#/settings', linkText: 'Choose another option' });
         else setError({ msg: e.message });
@@ -122,6 +124,8 @@ export function PhotoTab({ onItems, onSwitch, onManual }: { onItems: (c: Candida
 
   const publikBlocked = provider === 'publik' && publik && publik.state !== 'claimed';
 
+  const getPlan = () => native.plan().catch((e: unknown) => setError({ msg: String(e) }));
+
   return (
     <div class="panel photo">
       <p class="hint">
@@ -130,7 +134,7 @@ export function PhotoTab({ onItems, onSwitch, onManual }: { onItems: (c: Candida
       </p>
       {provider === 'publik' && publik?.state === 'unconfigured' && (
         <p class="warning" role="note">
-          publik is not available yet on this site. Choose another option in <a href="#/settings">Settings</a>, or log food another way.
+          publik is not available yet {IS_APP ? 'in this build' : 'on this site'}. Choose another option in <a href="#/settings">Settings</a>, or log food another way.
         </p>
       )}
       {provider === 'publik' && publik?.state === 'sign_in' && (
@@ -191,7 +195,13 @@ export function PhotoTab({ onItems, onSwitch, onManual }: { onItems: (c: Candida
 
       {error && (
         <p class="error" role="alert">
-          {error.msg} {error.link && <a href={error.link}>{error.linkText}</a>}
+          {error.msg}{' '}
+          {error.plan && (
+            <button type="button" class="btn btn--small" onClick={() => void getPlan()}>
+              Get a plan
+            </button>
+          )}{' '}
+          {error.link && <a href={error.link}>{error.linkText}</a>}
         </p>
       )}
 
@@ -227,11 +237,13 @@ export function AiNoticeBody({ provider, bytes, size }: { provider: ProviderId; 
         <dt>Who receives it</dt>
         <dd>{info.recipient}.</dd>
         <dt>What is not sent</dt>
-        <dd>Your diary, notes, saved foods, other photos and settings. Ladlelog has no account and no analytics.</dd>
+        <dd>Your diary, notes, saved foods, other photos and settings.{!IS_APP && ' Ladlelog has no account and no analytics.'}</dd>
         <dt>Cost</dt>
         <dd>
           {provider === 'publik'
-            ? 'Taken from your publik balance. The cost is shown after each estimate.'
+            ? IS_APP
+              ? 'Uses your own publik account.'
+              : 'Taken from your publik balance. The cost is shown after each estimate.'
             : local
               ? 'Free.'
               : 'Charged by the provider to your key, usually a fraction of a penny per photo.'}

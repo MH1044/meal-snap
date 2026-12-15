@@ -2,25 +2,24 @@
 import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 import { resolve, sep } from 'node:path';
-import { readdirSync, statSync, writeFileSync, readFileSync } from 'node:fs';
+import { readdirSync, rmSync, statSync, writeFileSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import site from './src/config/site.json' with { type: 'json' };
-import { renderHead, renderHeader, renderFooter, renderSupportLinks, PAGES } from './site.config.ts';
+import { APP_PAGES, PAGES, pickParts, renderAppHead, renderAppHeader, renderFooter, renderHead, renderHeader } from './site.config.ts';
 
 const SITE_URL = (process.env.SITE_URL || site.siteUrl).replace(/\/$/, '');
 
 /** Expands <!--@head {...}-->, <!--@header--> and <!--@footer--> in static pages. */
-function partials(): Plugin {
+function partials(app: boolean): Plugin {
   return {
     name: 'ladlelog-partials',
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
-        return html
-          .replace(/<!--@head (\{[\s\S]*?\})-->/, (_m, json: string) => renderHead(JSON.parse(json), SITE_URL))
-          .replace(/<!--@header-->/g, renderHeader())
-          .replace(/<!--@footer-->/g, renderFooter())
-          .replace(/<!--@supportlinks-->/g, renderSupportLinks());
+        return pickParts(html.replace(/\r\n/g, '\n'), app)
+          .replace(/<!--@head (\{[\s\S]*?\})-->/, (_m, json: string) => (app ? renderAppHead(JSON.parse(json)) : renderHead(JSON.parse(json), SITE_URL)))
+          .replace(/<!--@header-->/g, app ? renderAppHeader() : renderHeader())
+          .replace(/<!--@footer-->/g, app ? '' : renderFooter());
       },
     },
   };
@@ -59,13 +58,28 @@ function postBuild(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [preact({ prerender: { enabled: false } }), partials(), postBuild()],
+/** The downloaded app does not carry the website's own files. */
+function trimApp(): Plugin {
+  return {
+    name: 'ladlelog-trim-app',
+    apply: 'build',
+    closeBundle() {
+      for (const f of ['_headers', 'manifest.webmanifest', 'og', 'screenshots']) rmSync(resolve(import.meta.dirname, 'dist-app', f), { recursive: true, force: true });
+    },
+  };
+}
+
+/** `vite build` makes the website in dist/; `vite build --mode app` makes the downloaded app's pages in dist-app/. */
+export default defineConfig(({ mode }) => {
+  const app = mode === 'app';
+  return {
+  plugins: [preact({ prerender: { enabled: false } }), partials(app), app ? trimApp() : postBuild()],
   build: {
+    outDir: app ? 'dist-app' : 'dist',
     target: 'es2022',
     sourcemap: false,
     rollupOptions: {
-      input: Object.fromEntries(PAGES.map((p) => [p.id, resolve(import.meta.dirname, p.file)])),
+      input: Object.fromEntries(PAGES.filter((p) => !app || APP_PAGES.includes(p.id)).map((p) => [p.id, resolve(import.meta.dirname, p.file)])),
     },
   },
   server: { port: 5173, strictPort: true },
@@ -75,4 +89,5 @@ export default defineConfig({
     environment: 'node',
     setupFiles: ['tests/unit/setup.ts'],
   },
+  };
 });

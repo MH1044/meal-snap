@@ -76,6 +76,8 @@ test('save a food for later and log it again with a different amount', async ({ 
   await page.getByLabel('Weighed or from the label').check();
   await page.getByLabel('Also keep as a saved food').check();
   await page.getByRole('button', { name: /Save to diary/ }).click();
+  // Saving goes back to the diary; leave only once it has.
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
   await expect(page.getByText('Granola bowl')).toBeVisible();
 
   await page.goto('/app/#/add?meal=snacks');

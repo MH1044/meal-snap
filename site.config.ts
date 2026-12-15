@@ -1,5 +1,7 @@
 import site from './src/config/site.json' with { type: 'json' };
-import links from './src/config/links.json' with { type: 'json' };
+
+/** Pages inside the downloaded app; the rest of the site is for the web. */
+export const APP_PAGES = ['app', 'privacy', 'terms'];
 
 export interface PageDef {
   id: string;
@@ -29,6 +31,29 @@ export interface HeadOptions {
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+export function renderAppHead(o: HeadOptions): string {
+  return `<meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>${esc(o.title)}</title>
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />`;
+}
+
+export function renderAppHeader(): string {
+  return `<a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap site-header__row">
+      <a class="btn btn--small" href="/app/index.html">Back to Ladlelog</a>
+    </div>
+  </header>`;
+}
+
+/** Keeps `<!--@app-->…<!--@/app-->` in the downloaded app and `<!--@web-->…<!--@/web-->` on the site. */
+export function pickParts(html: string, app: boolean): string {
+  const drop = app ? 'web' : 'app';
+  return html.replace(new RegExp(`[ \\t]*<!--@${drop}-->[\\s\\S]*?<!--@/${drop}-->\\n?`, 'g'), '').replace(/[ \t]*<!--@\/?(app|web)-->\n?/g, '');
+}
 
 export function renderHead(o: HeadOptions, siteUrl: string): string {
   const url = siteUrl + o.path;
@@ -94,28 +119,6 @@ export function renderHeader(): string {
       </nav>
     </div>
   </header>`;
-}
-
-/** Supporter purchase and donation links from src/config/links.json. Unset links are not shown. */
-export function renderSupportLinks(): string {
-  const p = links.polar.supporterLifetime;
-  const polar = p.url && !p.placeholder
-    ? `<p><a class="btn" href="${esc(p.url)}">Become a supporter: ${esc(p.price)}</a></p>`
-    : `<p><span class="btn" aria-disabled="true" style="opacity:.6;cursor:default">Supporter (lifetime), ${esc(p.price)}: coming soon</span></p>
-       <p class="placeholder-note">Placeholder: the supporter checkout is not open yet. It will appear here once the payment account is approved.</p>`;
-  const d = links.donations;
-  const items = [
-    d.githubSponsors ? `<li><a href="${esc(d.githubSponsors)}">GitHub Sponsors</a></li>` : '',
-    d.kofi ? `<li><a href="${esc(d.kofi)}">Ko-fi</a></li>` : '',
-    d.liberapay ? `<li><a href="${esc(d.liberapay)}">Liberapay</a></li>` : '',
-  ].filter(Boolean);
-  const donations = items.length ? `<ul>${items.join('')}</ul>` : '<p class="placeholder-note">Donation links are coming soon.</p>';
-  return `<h2 id="supporter">Supporter (lifetime)</h2>
-    <p>A one-time ${esc(p.price.replace(', one time', ''))} purchase that says “thank you” and helps pay for hosting and development. It does not unlock anything: every feature is free for everyone.</p>
-    ${polar}
-    <h2 id="donate">Donate</h2>
-    <p>Prefer to give what you like, once or monthly?</p>
-    ${donations}`;
 }
 
 export function renderFooter(): string {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSCameraUsageDescription</key>
+  <string>Ladlelog uses the camera to photograph a meal or scan a barcode, only when you ask it to.</string>
+  <key>NSPhotoLibraryUsageDescription</key>
+  <string>Ladlelog reads the meal photo you choose.</string>
+</dict>
+</plist>

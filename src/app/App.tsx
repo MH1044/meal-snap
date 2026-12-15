@@ -8,6 +8,8 @@ import { About } from './views/About';
 import { completeConnect } from '../lib/ai/openrouter-oauth';
 import { keyStore } from '../lib/settings';
 import { Icon } from './components/Icon';
+import { PublikGate } from './components/PublikGate';
+import { IS_APP } from '../lib/native';
 
 export interface Route {
   path: string;
@@ -51,9 +53,14 @@ const TITLES: Record<string, string> = {
 
 function Shell() {
   const route = useRoute();
-  const { ready, updateSettings, announce, bump } = useApp();
+  const { ready, settings, updateSettings, announce, bump } = useApp();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
+
+  // In the downloaded app the person has signed in with publik, so photos start with publik.
+  useEffect(() => {
+    if (IS_APP && ready && settings.ai.provider === null) void updateSettings((s) => ({ ...s, ai: { ...s.ai, provider: 'publik' } }));
+  }, [ready, settings.ai.provider]);
 
   // Finish OpenRouter "Connect" when we come back with ?code=…
   useEffect(() => {
@@ -121,7 +128,7 @@ function Shell() {
         Skip to content
       </a>
       <header class="topbar">
-        <a class="topbar__brand" href="/" aria-label="Ladlelog home page">
+        <a class="topbar__brand" href={IS_APP ? '#/' : '/'} aria-label={IS_APP ? 'Ladlelog, today’s diary' : 'Ladlelog home page'}>
           <img src="/icons/icon.svg" alt="" width="28" height="28" />
           <span>Ladlelog</span>
         </a>
@@ -150,9 +157,10 @@ function Shell() {
 }
 
 export function App() {
-  return (
+  const diary = (
     <AppStateProvider>
       <Shell />
     </AppStateProvider>
   );
+  return IS_APP ? <PublikGate>{diary}</PublikGate> : diary;
 }

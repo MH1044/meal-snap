@@ -35,7 +35,7 @@ jobs:
       - name: Unit tests
         run: npm test
       - name: Build
-        run: npm run build
+        run: npm run build && npm run build:app
       - name: Audit dependencies (no high or critical)
         run: npm audit --audit-level=high
       - name: End-to-end tests (desktop and mobile)

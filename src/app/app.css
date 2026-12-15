@@ -773,3 +773,32 @@ code {
 .week__avg {
   color: var(--muted);
 }
+
+/* The downloaded app’s first screen: Sign in with publik. */
+.gate {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+}
+.gate__card {
+  max-width: 26rem;
+  padding: var(--space-5, 24px);
+  text-align: center;
+}
+.gate__card img {
+  margin: 0 auto;
+}
+.gate__name {
+  font: 700 1.25rem/1 var(--font-display);
+}
+.gate__card .btn {
+  width: 100%;
+  justify-content: center;
+}
+.gate__card h1:focus-visible {
+  text-decoration: none;
+}
+.gate__card .hint {
+  margin-top: var(--space-4);
+}

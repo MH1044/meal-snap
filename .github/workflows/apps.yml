@@ -1,0 +1,164 @@
+name: Apps
+
+# Builds the downloadable apps. A version tag also puts them in a draft release.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+    branches: [main]
+    paths: ['src-tauri/**', '.github/workflows/apps.yml', 'scripts/android-setup.mjs']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Test the app shell
+        run: npm run build:app && cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - run: npx tauri build --bundles nsis -- --locked
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+      - run: npm ci
+      - run: npx tauri build --target universal-apple-darwin --bundles app,dmg -- --locked
+      - name: Open the app and take a picture
+        run: |
+          app=src-tauri/target/universal-apple-darwin/release/bundle/macos/Ladlelog.app
+          codesign --verify --deep --strict "$app"
+          open "$app"
+          sleep 12
+          pgrep -x ladlelog
+          screencapture -x mac.png || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with: { name: picture-mac, path: mac.png, if-no-files-found: warn }
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+      - run: npm ci
+      - name: Make the Android project
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          echo "NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
+          npx tauri android init --ci --skip-targets-install
+          npx tauri icon public/icons/icon-512.png
+          node scripts/android-setup.mjs
+      - run: npx tauri android build --apk --target aarch64 armv7 x86_64
+      - name: Sign the app
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          name=Ladlelog_android.apk
+          if [ -n "$KEYSTORE" ]; then
+            printf %s "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/key.jks"
+          elif [ "${{ github.ref_type }}" = tag ]; then
+            echo "A release needs the Android signing key." >&2; exit 1
+          else
+            # A throwaway key: this build is for testing only and cannot be updated.
+            export KEYSTORE_PASSWORD=testing
+            keytool -genkeypair -keystore "$RUNNER_TEMP/key.jks" -storepass testing -alias ladlelog \
+              -keyalg RSA -keysize 2048 -validity 30 -dname CN=Ladlelog-test
+            name=Ladlelog_android_test.apk
+          fi
+          unsigned=$(find src-tauri/gen/android -name '*release-unsigned.apk' | head -1)
+          "$tools/zipalign" -f -p 4 "$unsigned" aligned.apk
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/key.jks" --ks-pass env:KEYSTORE_PASSWORD --out "$name" aligned.apk
+          rm "$RUNNER_TEMP/key.jks"
+          "$tools/apksigner" verify --min-sdk-version 24 "$name"
+      - name: Allow the emulator to use the processor's help
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Open the app on a phone emulator and take a picture
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          script: bash scripts/android-try.sh
+      - uses: actions/upload-artifact@v7
+        with: { name: android, path: 'Ladlelog_android*.apk', if-no-files-found: error }
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: picture-android, path: 'android*.png', if-no-files-found: warn }
+
+  # An iPhone app that people can install has to be signed with a paid Apple developer account.
+  # Until there is one, this builds for the iPhone simulator, which shows that the app works.
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - run: npm ci
+      - name: Make the iPhone project
+        run: npx tauri ios init --ci --skip-targets-install && npx tauri icon public/icons/icon-512.png
+      - run: npx tauri ios build --debug --target aarch64-sim
+      - name: Open the app on a simulator and take a picture
+        run: |
+          app=$(find src-tauri/gen/apple/build -name 'Ladlelog.app' -type d | head -1)
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" "$app"
+          xcrun simctl launch "$id" io.github.mh1044.ladlelog
+          sleep 15
+          xcrun simctl io "$id" screenshot iphone.png
+          xcrun simctl spawn "$id" launchctl list | grep io.github.mh1044.ladlelog
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: picture-iphone, path: iphone.png, if-no-files-found: warn }
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [windows, mac, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the app can sign in with publik
+        run: grep -q '^pat_' src-tauri/publik-app-token.txt
+      - uses: actions/download-artifact@v8
+        with: { path: files }
+      - run: gh release create "$GITHUB_REF_NAME" --draft --title "Ladlelog $GITHUB_REF_NAME" --generate-notes files/windows/* files/mac/* files/android/*
+        env:
+          GH_TOKEN: ${{ github.token }}

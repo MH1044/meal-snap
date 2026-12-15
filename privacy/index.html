@@ -9,23 +9,42 @@
     <main id="main" class="wrap">
       <article class="prose">
         <h1>Privacy</h1>
-        <p class="dated">Last updated: 14 December 2026.</p>
+        <p class="dated">Last updated: 15 December 2026.</p>
+        <!--@app-->
+        <div class="callout">
+          <p><strong>The short version:</strong> your food diary, notes, saved foods, photos and settings stay in the app on your device. You sign in with publik to use the app. There are no adverts and no trackers. This page lists everything that leaves your device.</p>
+        </div>
+        <!--@/app-->
+        <!--@web-->
         <div class="callout">
           <p><strong>The short version:</strong> your food diary, notes, saved foods, photos and settings stay in your browser on your device. Ladlelog has no accounts, no analytics, no adverts and no trackers. Things only leave your device when you use a feature that needs the internet, and this page lists every one.</p>
         </div>
+        <!--@/web-->
 
         <h2>What stays on your device</h2>
         <ul>
           <li>Every diary entry, day note and saved food.</li>
           <li>Photos you keep (small copies). You can turn off keeping photos, or delete them, in Settings.</li>
-          <li>Your settings and any AI keys you add. Keys are stored in this site’s browser storage and sent only to the provider they belong to.</li>
+          <li>Your settings and any AI keys you add. Keys are stored only on this device and sent only to the provider they belong to.</li>
           <li>Open Food Facts results you have looked at, cached for up to 30 days so they work offline.</li>
         </ul>
+        <!--@app-->
+        <p>Your diary is never sent to Ladlelog. Ladlelog has no server, so we cannot see, recover or share it.</p>
+        <!--@/app-->
+        <!--@web-->
         <p>Your diary is never sent to Ladlelog. We do not have a server copy, so we cannot see, recover or share it. The only thing that can pass through Ladlelog’s server is a single meal photo you choose to estimate with publik, which is forwarded straight to publik and not stored (see section 3).</p>
+        <!--@/web-->
 
         <h2>What leaves your device, and to whom</h2>
+        <!--@app-->
+        <h3>1. Signing in with publik</h3>
+        <p>When the app opens, it contacts <code>publikhq.com</code> to set up this device and check that you are signed in. publik receives your IP address, a random number for this installation, the app’s version, the kind of device (such as “Windows PC”, never its name) and its processor type. You type your publik sign-in details on publik’s own page, and Ladlelog does not see them. The app keeps the key publik gives it in its own private folder on your device.</p>
+        <p>While you use the app, it also tells publik that it was opened, and again every 30 minutes, with the same random number, version and kind of device. publik uses this to count active users. Nothing from your diary is included, and you can turn it off in Settings.</p>
+        <!--@/app-->
+        <!--@web-->
         <h3>1. Loading the website</h3>
         <p>When you open Ladlelog, your browser downloads the site from our host, Cloudflare. Like any website host, Cloudflare receives your IP address and browser details to deliver the pages and protect against abuse. We do not add analytics or tracking, and the site loads no third-party scripts or fonts.</p>
+        <!--@/web-->
 
         <h3>2. Barcode lookups and food search (Open Food Facts)</h3>
         <p>When you look up a barcode or search for a food, your browser sends the barcode number or the search words directly to Open Food Facts (<code>world.openfoodfacts.org</code> and <code>search.openfoodfacts.org</code>), with an identifier saying the request comes from Ladlelog. Open Food Facts receives your IP address. Nothing from your diary is sent. See the <a href="https://world.openfoodfacts.org/privacy">Open Food Facts privacy policy</a>.</p>
@@ -38,16 +57,32 @@
         </ul>
         <p>It goes only to the provider you chose:</p>
         <ul>
+        <!--@app-->
+          <li><strong>publik</strong> (<code>publikhq.com</code>): the app sends the photo straight to publik, which passes it to an AI model. The estimate uses your own publik account. See publik’s own privacy policy.</li>
+        <!--@/app-->
+        <!--@web-->
           <li><strong>publik</strong> (<code>publikhq.com</code>): the photo passes through a small route on this site (<code>/api/publik/</code>) that forwards it to publik and stores nothing. It does not log the photo or the request contents. Your publik sign-in is kept in an encrypted, secure cookie on your device, so the route can act for you. publik also receives an “app opened” signal while you are signed in, which publik uses to count active users. publik bills your own publik balance. See publik’s own privacy policy.</li>
-          <li><strong>OpenRouter</strong> (<code>openrouter.ai</code>), which passes the request to the model you picked. If you use “Connect OpenRouter”, you approve the connection on openrouter.ai, and the key it creates is stored only in your browser.</li>
+        <!--@/web-->
+          <li><strong>OpenRouter</strong> (<code>openrouter.ai</code>), which passes the request to the model you picked.
+          <!--@web-->
+          If you use “Connect OpenRouter”, you approve the connection on openrouter.ai, and the key it creates is stored only in your browser.
+          <!--@/web-->
+          </li>
           <li><strong>OpenAI</strong> (<code>api.openai.com</code>) or <strong>Anthropic</strong> (<code>api.anthropic.com</code>), using your own key.</li>
           <li><strong>Ollama</strong>: your own computer. Nothing leaves your machine.</li>
+          <!--@web-->
           <li><strong>Chrome built-in AI</strong>: the model runs in your browser. Nothing leaves your device.</li>
+          <!--@/web-->
         </ul>
         <p>Each provider’s own privacy terms apply to what it receives. Your diary, notes, other photos and settings are never sent.</p>
 
         <h2>Cookies and storage</h2>
+        <!--@app-->
+        <p>The app keeps your diary in its own storage on your device. It sets no advertising or analytics cookies. Uninstalling the app can delete your diary, so export a copy first.</p>
+        <!--@/app-->
+        <!--@web-->
         <p>Ladlelog uses your browser’s storage (IndexedDB and local storage) to keep your diary on your device. It sets one cookie only if you sign in with publik: an encrypted session cookie for this site, needed for that feature. There are no advertising or analytics cookies.</p>
+        <!--@/web-->
 
         <h2>Your control</h2>
         <ul>

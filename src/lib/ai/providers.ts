@@ -1,11 +1,12 @@
 import { PROMPT, parseEstimate } from './prompt';
 import { AiError, type EstimateInput, type EstimateResult, type ProviderInfo, type VisionProvider } from './types';
 import { DEFAULT_MODELS, type ProviderId } from '../settings';
+import { IS_APP, native, nativeChat } from '../native';
 
 type Fetch = typeof fetch;
 
 export const PROVIDERS: ProviderInfo[] = [
-  { id: 'publik', label: 'publik', group: 'publik', recipient: 'publik (publikhq.com), through this site’s own server route', host: 'publikhq.com', needsKey: false, defaultModel: DEFAULT_MODELS.publik },
+  { id: 'publik', label: 'publik', group: 'publik', recipient: IS_APP ? 'publik (publikhq.com), which passes it to an AI model' : 'publik (publikhq.com), through this site’s own server route', host: 'publikhq.com', needsKey: false, defaultModel: DEFAULT_MODELS.publik },
   { id: 'openrouter', label: 'OpenRouter', group: 'own-key', recipient: 'OpenRouter (openrouter.ai), which passes it to the model you chose', host: 'openrouter.ai', needsKey: true, defaultModel: DEFAULT_MODELS.openrouter },
   { id: 'openai', label: 'OpenAI', group: 'own-key', recipient: 'OpenAI (api.openai.com)', host: 'api.openai.com', needsKey: true, defaultModel: DEFAULT_MODELS.openai },
   { id: 'anthropic', label: 'Anthropic', group: 'own-key', recipient: 'Anthropic (api.anthropic.com)', host: 'api.anthropic.com', needsKey: true, defaultModel: DEFAULT_MODELS.anthropic },
@@ -41,6 +42,7 @@ export async function toAiError(res: Response, providerLabel: string): Promise<A
   const body = await errorBody(res);
   if (res.status === 402) {
     const link = typeof body.top_up_url === 'string' && /^https:\/\//.test(body.top_up_url) ? body.top_up_url : undefined;
+    if (IS_APP && providerLabel === 'publik') return new AiError(body.message || 'You have no publik use left.', 'credit');
     return new AiError(`Your ${providerLabel} balance has run out. Add credit, then try again.`, 'credit', link);
   }
   if (res.status === 401 || res.status === 403) return new AiError(`${providerLabel} did not accept the key or sign-in. Check it in Settings.`, 'auth');
@@ -189,13 +191,16 @@ export function anthropicProvider(key: string, f?: Fetch): VisionProvider {
   };
 }
 
-/** publik through this site's /api/publik route. The browser never holds a publik key. */
+/**
+ * publik, through this site's /api/publik route or, in the downloaded app, through the app itself.
+ * The page never holds a publik key.
+ */
 export function publikProvider(f?: Fetch): VisionProvider {
   return {
     id: 'publik',
     async estimate(input) {
       const res = await send(
-        f ?? fetch,
+        f ?? (IS_APP ? nativeChat : fetch),
         '/api/publik/chat',
         {
           method: 'POST',
@@ -225,13 +230,26 @@ export function publikProvider(f?: Fetch): VisionProvider {
 }
 
 export interface PublikStatus {
-  state: 'unconfigured' | 'sign_in' | 'claimed' | 'error';
+  state: 'unconfigured' | 'sign_in' | 'claimed' | 'unreachable' | 'error';
   signInUrl?: string;
   balanceMicros?: number | null;
+  /** The rest is for the downloaded app only. */
+  message?: string | null;
+  offline?: boolean;
+  planLeft?: number | null;
+  prepaidLeft?: number | null;
+  countUse?: boolean;
+}
+
+/** "82% of your plan left": a share, never an amount of money. */
+export function useLeft(s: PublikStatus): string | null {
+  const parts = [s.planLeft != null && `${s.planLeft}% of your plan left`, s.prepaidLeft != null && `${s.prepaidLeft}% prepaid left`].filter(Boolean);
+  return parts.length ? parts.join(' · ') : null;
 }
 
 export async function publikStatus(f: Fetch = fetch): Promise<PublikStatus> {
   try {
+    if (IS_APP) return (await native.status()) as PublikStatus;
     const res = await f('/api/publik/status', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
     if (res.status === 404 || res.status === 503) return { state: 'unconfigured' };
     if (!res.ok) return { state: 'error' };
