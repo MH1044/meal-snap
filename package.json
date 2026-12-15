@@ -13,6 +13,7 @@
     "build": "vite build",
     "build:app": "vite build --mode app",
     "app": "tauri",
+    "tauri": "tauri",
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p worker/tsconfig.json",
     "lint": "eslint .",

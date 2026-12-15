@@ -251,8 +251,10 @@ fn signing_out_forgets_the_key_even_offline_and_keeps_the_choice_not_to_count() 
     let p = s.open();
     p.check();
     p.set_count_use(false).unwrap();
+    let before = s.fake.calls().len();
     p.sign_out().unwrap();
-    assert_eq!(s.fake.paths().last().unwrap(), REVOKE);
+    // Only documented publik endpoints are called: signing out is local.
+    assert_eq!(s.fake.calls().len(), before);
     let kept = std::fs::read_to_string(s.path()).unwrap();
     assert!(!kept.contains("pk_"));
     assert_eq!(p.chat("{}".into()).unwrap().status, 401);

@@ -151,3 +151,14 @@ describe('OpenRouter Connect (PKCE)', () => {
     await expect(completeConnect('code1', f)).rejects.toThrow(/expired/);
   });
 });
+
+describe('publik credit reason on a 402', () => {
+  it('keeps a usable why and up to five features, and drops anything else', async () => {
+    const { creditReason } = await import('../../src/lib/ai/providers');
+    expect(creditReason({ why: 'Each photo estimate runs on a paid model.', features: ['Photo estimates', 3, ' ', 'Look-ups'] })).toEqual({ why: 'Each photo estimate runs on a paid model.', features: ['Photo estimates', 'Look-ups'] });
+    expect(creditReason({ why: 'x'.repeat(500), features: ['a'] })!.why).toHaveLength(240);
+    expect(creditReason({ why: '', features: ['a'] })).toBeUndefined();
+    expect(creditReason({ why: 'Why', features: [] })).toBeUndefined();
+    expect(creditReason({})).toBeUndefined();
+  });
+});

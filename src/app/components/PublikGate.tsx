@@ -87,11 +87,6 @@ export function PublikGate({ children }: { children: ComponentChildren }) {
             Retry
           </button>
         )}
-        {status?.state === 'unconfigured' && (
-          <button type="button" class="btn btn--ghost" onClick={() => setScreen({ at: 'open' })}>
-            Continue without signing in
-          </button>
-        )}
         <p class="hint">
           Signing in lets publik count that the app was opened and run the photo estimates you ask for. Nothing in your diary is sent. <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a>
         </p>

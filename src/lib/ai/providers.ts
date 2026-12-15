@@ -1,5 +1,5 @@
 import { PROMPT, parseEstimate } from './prompt';
-import { AiError, type EstimateInput, type EstimateResult, type ProviderInfo, type VisionProvider } from './types';
+import { AiError, type CreditReason, type EstimateInput, type EstimateResult, type ProviderInfo, type VisionProvider } from './types';
 import { DEFAULT_MODELS, type ProviderId } from '../settings';
 import { IS_APP, native, nativeChat } from '../native';
 
@@ -26,7 +26,7 @@ function micros(h: Headers, name: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-async function errorBody(res: Response): Promise<{ message?: string; type?: string; top_up_url?: string; code?: string }> {
+async function errorBody(res: Response): Promise<{ message?: string; type?: string; top_up_url?: string; code?: string; why?: unknown; features?: unknown }> {
   try {
     const j = (await res.json()) as { error?: unknown; message?: string };
     if (j && typeof j.error === 'object' && j.error) return j.error as never;
@@ -37,12 +37,19 @@ async function errorBody(res: Response): Promise<{ message?: string; type?: stri
   }
 }
 
+/** publik's `error.why` and `error.features` (the app's credit reason), when both are usable. */
+export function creditReason(body: { why?: unknown; features?: unknown }): CreditReason | undefined {
+  const why = typeof body.why === 'string' ? body.why.trim().slice(0, 240) : '';
+  const features = Array.isArray(body.features) ? body.features.filter((f): f is string => typeof f === 'string' && !!f.trim()).slice(0, 5).map((f) => f.trim().slice(0, 80)) : [];
+  return why && features.length ? { why, features } : undefined;
+}
+
 /** Maps HTTP failures to friendly, typed errors. */
 export async function toAiError(res: Response, providerLabel: string): Promise<AiError> {
   const body = await errorBody(res);
   if (res.status === 402) {
     const link = typeof body.top_up_url === 'string' && /^https:\/\//.test(body.top_up_url) ? body.top_up_url : undefined;
-    if (IS_APP && providerLabel === 'publik') return new AiError(body.message || 'You have no publik use left.', 'credit');
+    if (IS_APP && providerLabel === 'publik') return new AiError(body.message || 'You have no publik use left.', 'credit', undefined, creditReason(body));
     return new AiError(`Your ${providerLabel} balance has run out. Add credit, then try again.`, 'credit', link);
   }
   if (res.status === 401 || res.status === 403) return new AiError(`${providerLabel} did not accept the key or sign-in. Check it in Settings.`, 'auth');

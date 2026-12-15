@@ -3,11 +3,18 @@ import type { ProviderId } from '../settings';
 
 export type AiErrorKind = 'auth' | 'credit' | 'unavailable' | 'network' | 'bad_response' | 'rate_limited' | 'sign_in';
 
+/** The app's credit reason, as publik sends it with a 402. */
+export interface CreditReason {
+  why: string;
+  features: string[];
+}
+
 export class AiError extends Error {
   constructor(
     message: string,
     readonly kind: AiErrorKind,
     readonly link?: string,
+    readonly reason?: CreditReason,
   ) {
     super(message);
   }

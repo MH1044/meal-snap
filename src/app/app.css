@@ -356,6 +356,18 @@ textarea {
   color: var(--danger);
   font-weight: 700;
 }
+.credit-reason {
+  background: var(--surface-2);
+  border-radius: var(--radius-s);
+  padding: var(--space-3);
+}
+.credit-reason p {
+  margin: 0 0 var(--space-1);
+}
+.credit-reason ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
 .warning,
 .estimate-warning {
   background: var(--accent-soft);

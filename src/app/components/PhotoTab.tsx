@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../state';
 import { downscale, blobToDataUrl, formatBytes, type Downscaled } from '../../lib/image';
-import { AiError, formatMicros, makeProvider, modelFor, providerInfo, publikStatus, type PublikStatus } from '../../lib/ai';
+import { AiError, formatMicros, makeProvider, modelFor, providerInfo, publikStatus, type CreditReason, type PublikStatus } from '../../lib/ai';
 import { PROMPT } from '../../lib/ai/prompt';
 import { fromAi, type Candidate } from '../../lib/items';
 import type { ProviderId } from '../../lib/settings';
@@ -18,7 +18,7 @@ export function PhotoTab({ onItems, onSwitch, onManual }: { onItems: (c: Candida
   const [phase, setPhase] = useState<Phase>('idle');
   const [img, setImg] = useState<Downscaled | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [error, setError] = useState<{ msg: string; link?: string; linkText?: string; plan?: boolean } | null>(null);
+  const [error, setError] = useState<{ msg: string; link?: string; linkText?: string; plan?: boolean; reason?: CreditReason } | null>(null);
   const [notice, setNotice] = useState(false);
   const [publik, setPublik] = useState<PublikStatus | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -95,7 +95,7 @@ export function PhotoTab({ onItems, onSwitch, onManual }: { onItems: (c: Candida
       }
       setPhase('ready');
       if (e instanceof AiError) {
-        if (e.kind === 'credit' && IS_APP && provider === 'publik') setError({ msg: e.message, link: '#/settings', linkText: 'Use my own key', plan: !isPhone() });
+        if (e.kind === 'credit' && IS_APP && provider === 'publik') setError({ msg: e.message, link: '#/settings', linkText: 'Use my own key', plan: !isPhone(), reason: e.reason });
         else if (e.kind === 'credit') setError({ msg: e.message, link: e.link, linkText: 'Add publik credit' });
         else if (e.kind === 'sign_in' || e.kind === 'auth') setError({ msg: e.message, link: '#/settings', linkText: 'Open Settings' });
         else if (e.kind === 'unavailable') setError({ msg: `${info.label} is not available yet. ${e.message}`, link: '#/settings', linkText: 'Choose another option' });
@@ -193,6 +193,20 @@ export function PhotoTab({ onItems, onSwitch, onManual }: { onItems: (c: Candida
         </div>
       )}
 
+      {error?.reason && (
+        <div class="credit-reason">
+          <p>
+            <strong>Why you may need credit</strong>
+          </p>
+          <p>{error.reason.why}</p>
+          <p>Credit powers these features:</p>
+          <ul>
+            {error.reason.features.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {error && (
         <p class="error" role="alert">
           {error.msg}{' '}

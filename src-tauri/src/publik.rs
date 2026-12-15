@@ -20,7 +20,6 @@ pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const ORIGIN: &str = "https://publikhq.com";
 
 const INSTALLS: &str = "/api/v1/installs";
-const REVOKE: &str = "/api/v1/installs/revoke";
 const WALLET: &str = "/api/v1/wallet";
 const TELEMETRY: &str = "/api/v1/telemetry";
 const CHAT: &str = "/api/v1/chat/completions";
@@ -393,8 +392,10 @@ impl Publik {
                     })
                     .map_err(|m| self.status(State::Error, Some(m)));
             }
-            let code = v.pointer("/error/code").and_then(Value::as_str);
-            if a.ok() || code == Some("install_revoked") {
+            let revoked = ["/error/code", "/error/type"]
+                .iter()
+                .any(|p| v.pointer(p).and_then(Value::as_str) == Some("install_revoked"));
+            if a.ok() || revoked {
                 id.clear();
                 continue;
             }
@@ -490,13 +491,8 @@ impl Publik {
         })
     }
 
+    /// Forgets this device's key. Local only: publik documents no endpoint for it.
     pub fn sign_out(&self) -> Result<(), String> {
-        if let Some(key) = self.key() {
-            // Best effort: the key is forgotten here even when publik does not answer.
-            let _ = self
-                .http
-                .send(&self.url(REVOKE), Some(&key), Some("{}".into()), COUNT);
-        }
         self.forget(false)
     }
 
