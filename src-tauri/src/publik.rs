@@ -466,6 +466,13 @@ impl Publik {
         self.status(State::Error, Some(m.into()))
     }
 
+    /// What this device last heard from publik, with no network call: lets a signed-in person
+    /// open the diary at once while the app checks with publik in the background.
+    pub fn known_signed_in(&self) -> bool {
+        let install = lock(&self.install);
+        install.claimed && install.key.is_some()
+    }
+
     pub fn sign_in_page(&self) -> Option<String> {
         lock(&self.pages).sign_in.clone()
     }

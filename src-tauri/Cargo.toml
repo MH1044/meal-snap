@@ -26,6 +26,10 @@ tauri-plugin-opener = "2.7"
 ureq = { version = "3.5", default-features = false, features = ["rustls"] }
 uuid = { version = "1", features = ["v4"] }
 
+# One running copy on a computer: a second launch brings the open window forward.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "2.5"
+
 [dev-dependencies]
 tempfile = "3"
 

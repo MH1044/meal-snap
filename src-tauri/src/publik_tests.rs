@@ -318,3 +318,19 @@ fn the_self_test_prints_one_line() {
         format!("publik self-test: failed: {UNREACHABLE}")
     );
 }
+
+#[test]
+fn a_signed_in_device_is_known_without_asking_publik_again() {
+    let s = Setup::new(&[installed(), claimed()]);
+    let p = s.open();
+    assert!(!p.known_signed_in());
+    p.check();
+    assert!(p.known_signed_in());
+    // A fresh start reads it from the device, with no network call.
+    let again = s.open();
+    let before = s.fake.calls().len();
+    assert!(again.known_signed_in());
+    assert_eq!(s.fake.calls().len(), before);
+    again.sign_out().unwrap();
+    assert!(!again.known_signed_in());
+}

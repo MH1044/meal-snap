@@ -10,6 +10,8 @@ export function isPhone(nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> = n
 }
 
 export const native = {
+  /** Whether this device was signed in last time, read on the device with no network call. */
+  known: () => invoke<boolean>('publik_known'),
   status: () => invoke<unknown>('publik_status'),
   signIn: () => invoke<void>('publik_sign_in'),
   plan: () => invoke<void>('publik_plan'),

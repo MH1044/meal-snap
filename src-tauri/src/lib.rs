@@ -32,6 +32,11 @@ async fn off_main<T: Send + 'static>(
 }
 
 #[tauri::command]
+fn publik_known(publik: Shared<'_>) -> bool {
+    publik.known_signed_in()
+}
+
+#[tauri::command]
 async fn publik_status(publik: Shared<'_>) -> Result<Status, String> {
     off_main(publik.inner(), Publik::check).await
 }
@@ -284,7 +289,17 @@ pub fn self_test() -> String {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Registered first, as the plugin asks: a second launch focuses the open window instead.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
+        if let Some(main) = app.get_webview_window(MAIN) {
+            let _ = main.unminimize();
+            let _ = main.show();
+            let _ = main.set_focus();
+        }
+    }));
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
@@ -296,6 +311,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            publik_known,
             publik_status,
             publik_sign_in,
             publik_plan,
